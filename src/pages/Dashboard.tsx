@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Plus, UserRound, Users, Wallet as WalletIcon } from 'lucide-react'
 import { DashboardActionMenu } from '../components/quick-add/DashboardActionMenu'
 import { QuickAddModals } from '../components/quick-add/QuickAddModals'
 import { savingsQuickAddActions, type QuickAddAction, type QuickAddScope } from '../components/quick-add/types'
@@ -9,8 +11,6 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorAlert } from '../components/ui/ErrorAlert'
 import { PageHeader } from '../components/ui/PageHeader'
 import { StatCard } from '../components/ui/StatCard'
-import { DashboardStatCards, type DashboardStatCardActions } from '../components/dashboard/DashboardStatCards'
-import { WalletDashboardSection } from '../components/wallets/WalletDashboardSection'
 import { useBalanceVerifications } from '../hooks/useBalanceVerifications'
 import { useDashboard } from '../hooks/useDashboard'
 import { usePreferences } from '../hooks/usePreferences'
@@ -21,6 +21,7 @@ import { formatCurrency, formatDate, formatDateTime, formatMonthDay } from '../l
 import { debtCategoryLabel, type DebtCategory, type Wallet } from '../types/database'
 import type { DebtBreakdown } from '../hooks/useDashboard'
 import type { WalletWithMembers } from '../hooks/useWallets'
+import type { DashboardStatCardActions } from '../components/dashboard/DashboardStatCards'
 
 interface DashboardActionContext {
   title: string
@@ -44,164 +45,131 @@ const debtCategoryCards: { category: DebtCategory; label: string }[] = [
   { category: 'other', label: 'Other debt remaining' },
 ]
 
-function CollapsibleWalletSection({
-  wallet,
-  data,
-  latestVerifiedAt,
-  isExpanded,
+function AccountOverviewCard({
+  title,
+  subtitle,
+  icon,
+  balance,
+  income,
+  expenses,
+  expanded,
   onToggle,
-  cardActions,
+  actions,
 }: {
-  wallet: WalletWithMembers
-  data: ReturnType<typeof useDashboard>['data']
-  latestVerifiedAt: string | null
-  isExpanded: boolean
+  title: string
+  subtitle: string
+  icon: ReactNode
+  balance: number
+  income: number
+  expenses: number
+  expanded: boolean
   onToggle: () => void
-  cardActions?: DashboardStatCardActions
+  actions?: DashboardStatCardActions
 }) {
   return (
-    <section className="mt-8">
-      <div className="mb-3 flex items-center justify-between w-full">
-        <button
-          type="button"
-          onClick={onToggle}
-          className="flex-1 text-left group"
-        >
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-            {wallet.name}
-            {wallet.members.length > 1 ? ' (shared)' : ''}
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {latestVerifiedAt ? `Last verified ${formatDateTime(latestVerifiedAt)}` : 'Not verified yet'}
-          </p>
-        </button>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={isExpanded ? 'Collapse wallet section' : 'Expand wallet section'}
-          className="ml-2 shrink-0 p-1 text-lg text-slate-400 transition-transform hover:text-slate-600 dark:hover:text-slate-300"
-          style={{ transform: isExpanded ? 'rotate(0deg)' : 'rotate(-90deg)' }}
-        >
-          ▼
-        </button>
-      </div>
+    <article className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        className="flex w-full items-center gap-3 p-4 text-left sm:p-5"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          {icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold text-slate-950 dark:text-slate-100">{title}</span>
+          <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{subtitle}</span>
+        </span>
+        <span className="text-right">
+          <span className="block text-[11px] font-medium uppercase tracking-wide text-slate-400">Balance</span>
+          <span className={`mt-1 block text-lg font-bold tabular-nums ${balance >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
+            {formatCurrency(balance)}
+          </span>
+        </span>
+        <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+      </button>
 
-      {isExpanded ? (
-        <div className="overflow-hidden transition-all duration-300" style={{ maxHeight: '1000px' }}>
-          <WalletDashboardSection walletData={data} actions={cardActions} />
-        </div>
-      ) : (
-        <div className="overflow-hidden transition-all duration-300" style={{ maxHeight: '125px' }}>
-          <WalletNetBalanceCard walletData={data} onNetBalance={cardActions?.onNetBalance} />
+      {expanded && (
+        <div className="border-t border-slate-100 p-3 dark:border-slate-800 sm:p-4">
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={actions?.onIncome}
+              className="rounded-xl bg-emerald-50 p-4 text-left transition hover:bg-emerald-100 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/50"
+            >
+              <span className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400"><ArrowUpRight className="h-4 w-4" />Income</span>
+              <span className="mt-2 block text-xl font-bold text-slate-950 dark:text-slate-100">{formatCurrency(income)}</span>
+            </button>
+            <button
+              type="button"
+              onClick={actions?.onExpense}
+              className="rounded-xl bg-red-50 p-4 text-left transition hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-950/50"
+            >
+              <span className="flex items-center gap-2 text-xs font-medium text-red-700 dark:text-red-400"><ArrowDownRight className="h-4 w-4" />Expenses</span>
+              <span className="mt-2 block text-xl font-bold text-slate-950 dark:text-slate-100">{formatCurrency(expenses)}</span>
+            </button>
+          </div>
         </div>
       )}
-    </section>
+    </article>
   )
 }
 
-function PersonalDashboardSection({
+function PersonalAccountCard({
   data,
-  cardActions,
-}: {
-  data: ReturnType<typeof useDashboard>['data']
-  cardActions?: DashboardStatCardActions
-}) {
-  return (
-    <DashboardStatCards
-      data={data}
-      actions={cardActions}
-      transferHint="Your transfers to wallets/savings, all-time"
-    />
-  )
-}
-
-function PersonalNetBalanceCard({
-  data,
-  onNetBalance,
-}: {
-  data: ReturnType<typeof useDashboard>['data']
-  onNetBalance?: () => void
-}) {
-  return (
-    <StatCard
-      label="Net balance"
-      value={formatCurrency(data.netBalance)}
-      hint="Income minus wallet-paid expenses minus transfers out"
-      variant={data.netBalance >= 0 ? 'positive' : 'negative'}
-      onClick={onNetBalance}
-    />
-  )
-}
-
-function WalletNetBalanceCard({
-  walletData,
-  onNetBalance,
-}: {
-  walletData: ReturnType<typeof useDashboard>['data']
-  onNetBalance?: () => void
-}) {
-  return (
-    <StatCard
-      label="Net balance"
-      value={formatCurrency(walletData.netBalance)}
-      hint="Income minus wallet-paid expenses minus transfers out"
-      variant={walletData.netBalance >= 0 ? 'positive' : 'negative'}
-      onClick={onNetBalance}
-    />
-  )
-}
-
-// This component calls useDashboard for each wallet,
-// so all wallet data is preloaded when the wallets render
-function WalletWithPreloadedData({
-  wallet,
   latestVerifiedAt,
-  isExpanded,
+  expanded,
   onToggle,
-  cardActions,
+  actions,
 }: {
-  wallet: WalletWithMembers
+  data: ReturnType<typeof useDashboard>['data']
   latestVerifiedAt: string | null
-  isExpanded: boolean
+  expanded: boolean
   onToggle: () => void
-  cardActions?: DashboardStatCardActions
+  actions?: DashboardStatCardActions
 }) {
-  const { data } = useDashboard(wallet.id)
   return (
-    <CollapsibleWalletSection
-      wallet={wallet}
-      data={data}
-      latestVerifiedAt={latestVerifiedAt}
-      isExpanded={isExpanded}
+    <AccountOverviewCard
+      title="Personal"
+      subtitle={latestVerifiedAt ? `Verified ${formatDateTime(latestVerifiedAt)}` : 'Not verified yet'}
+      icon={<UserRound className="h-5 w-5" />}
+      balance={data.netBalance}
+      income={data.monthIncome}
+      expenses={data.monthExpenses}
+      expanded={expanded}
       onToggle={onToggle}
-      cardActions={cardActions}
+      actions={actions}
     />
   )
 }
 
-function WalletDesktopSection({
+function WalletAccountCard({
   wallet,
   latestVerifiedAt,
-  cardActions,
+  expanded,
+  onToggle,
+  actions,
 }: {
   wallet: WalletWithMembers
   latestVerifiedAt: string | null
-  cardActions?: DashboardStatCardActions
+  expanded: boolean
+  onToggle: () => void
+  actions?: DashboardStatCardActions
 }) {
   const { data } = useDashboard(wallet.id)
   return (
-    <section className="mt-8">
-      <div className="mb-3">
-        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-          {wallet.name}
-          {wallet.members.length > 1 ? ' (shared)' : ''}
-        </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          {latestVerifiedAt ? `Last verified ${formatDateTime(latestVerifiedAt)}` : 'Not verified yet'}
-        </p>
-      </div>
-      <WalletDashboardSection walletData={data} actions={cardActions} />
-    </section>
+    <AccountOverviewCard
+      title={wallet.name}
+      subtitle={latestVerifiedAt ? `Verified ${formatDateTime(latestVerifiedAt)} · ${wallet.members.length > 1 ? 'Shared' : 'Personal wallet'}` : 'Not verified yet'}
+      icon={wallet.members.length > 1 ? <Users className="h-5 w-5" /> : <WalletIcon className="h-5 w-5" />}
+      balance={data.netBalance}
+      income={data.monthIncome}
+      expenses={data.monthExpenses}
+      expanded={expanded}
+      onToggle={onToggle}
+      actions={actions}
+    />
   )
 }
 
@@ -339,97 +307,49 @@ export function DashboardPage() {
         <p className="text-sm text-slate-500 dark:text-slate-400">Loading dashboard…</p>
       ) : (
         <>
-          {/* Desktop: Always expanded */}
-          <div className="hidden lg:block">
-            <div className="mb-3 mt-8">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Personal</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {personalLatest ? `Last verified ${formatDateTime(personalLatest.created_at)}` : 'Not verified yet'}
-              </p>
+          <section className="mt-6">
+            <div className="mb-3 flex items-end justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Accounts</p>
+                <h3 className="mt-1 text-lg font-bold text-slate-950 dark:text-slate-100">Money overview</h3>
+              </div>
+              {actionsEnabled && (
+                <button
+                  type="button"
+                  onClick={() => openActionMenu(personalActionContext)}
+                  className="flex min-h-10 items-center gap-2 rounded-xl bg-slate-950 px-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+                >
+                  <Plus className="h-4 w-4" /> Add
+                </button>
+              )}
             </div>
-            <PersonalDashboardSection data={data} cardActions={buildCardActions(personalActionContext)} />
-          </div>
 
-          {/* Mobile: Collapsible */}
-          <section className="block lg:hidden mt-8">
-            <button
-              type="button"
-              onClick={() => setIsPersonalExpanded(!isPersonalExpanded)}
-              className="mb-3 flex items-center justify-between w-full group"
-            >
-              <div className="text-left">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                  Personal
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {personalLatest ? `Last verified ${formatDateTime(personalLatest.created_at)}` : 'Not verified yet'}
-                </p>
-              </div>
-              <span
-                className="text-lg text-slate-400 transition-transform group-hover:text-slate-600 dark:group-hover:text-slate-300"
-                style={{ transform: isPersonalExpanded ? 'rotate(0deg)' : 'rotate(-90deg)' }}
-              >
-                ▼
-              </span>
-            </button>
+            <div className="space-y-3">
+              <PersonalAccountCard
+                data={data}
+                latestVerifiedAt={personalLatest?.created_at ?? null}
+                expanded={isPersonalExpanded}
+                onToggle={() => setIsPersonalExpanded((current) => !current)}
+                actions={buildCardActions(personalActionContext)}
+              />
 
-            {isPersonalExpanded ? (
-              <div className="overflow-hidden transition-all duration-300" style={{ maxHeight: '1000px' }}>
-                <PersonalDashboardSection data={data} cardActions={buildCardActions(personalActionContext)} />
-              </div>
-            ) : (
-              <div className="overflow-hidden transition-all duration-300" style={{ maxHeight: '125px' }}>
-                <PersonalNetBalanceCard
-                  data={data}
-                  onNetBalance={buildCardActions(personalActionContext)?.onNetBalance}
+              {wallets.map((wallet) => (
+                <WalletAccountCard
+                  key={wallet.id}
+                  wallet={wallet}
+                  latestVerifiedAt={walletVerificationInfo.find((item) => item.walletId === wallet.id)?.latest?.created_at ?? null}
+                  expanded={expandedWallets.has(wallet.id)}
+                  onToggle={() => setExpandedWallets((prev) => {
+                    const next = new Set(prev)
+                    if (next.has(wallet.id)) next.delete(wallet.id)
+                    else next.add(wallet.id)
+                    return next
+                  })}
+                  actions={buildCardActions(walletActionContext(wallet))}
                 />
-              </div>
-            )}
+              ))}
+            </div>
           </section>
-
-          {wallets.length > 0 && (
-            <>
-              {/* Desktop: Always expanded */}
-              <div className="hidden lg:block">
-                {wallets.map((wallet) => (
-                  <WalletDesktopSection
-                    key={wallet.id}
-                    wallet={wallet}
-                    latestVerifiedAt={
-                      walletVerificationInfo.find((item) => item.walletId === wallet.id)?.latest?.created_at ?? null
-                    }
-                    cardActions={buildCardActions(walletActionContext(wallet))}
-                  />
-                ))}
-              </div>
-
-              {/* Mobile: Collapsible */}
-              <div className="block lg:hidden">
-                {wallets.map((wallet) => (
-                  <WalletWithPreloadedData
-                    key={wallet.id}
-                    wallet={wallet}
-                    latestVerifiedAt={
-                      walletVerificationInfo.find((item) => item.walletId === wallet.id)?.latest?.created_at ?? null
-                    }
-                    isExpanded={expandedWallets.has(wallet.id)}
-                    onToggle={() => {
-                      setExpandedWallets((prev) => {
-                        const next = new Set(prev)
-                        if (next.has(wallet.id)) {
-                          next.delete(wallet.id)
-                        } else {
-                          next.add(wallet.id)
-                        }
-                        return next
-                      })
-                    }}
-                    cardActions={buildCardActions(walletActionContext(wallet))}
-                  />
-                ))}
-              </div>
-            </>
-          )}
 
           <section className="mt-8">
             <div className="mb-3 flex items-center justify-between">
