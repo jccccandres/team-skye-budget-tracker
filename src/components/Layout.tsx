@@ -55,7 +55,7 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
 }
 
 export function Layout() {
-  const { user, signOut } = useAuth()
+  const { user, signOut, isOfflineSession } = useAuth()
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 md:flex">
@@ -118,6 +118,11 @@ export function Layout() {
 
         <main className="flex-1 overflow-auto px-4 py-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:py-8 md:pb-8">
           <div className="mx-auto max-w-5xl">
+            {isOfflineSession && (
+              <p role="status" className="mb-4 rounded-md bg-amber-100 px-4 py-3 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100">
+                Offline session: cached data is available. Reconnect to verify your session and sync changes.
+              </p>
+            )}
             <InviteBanner />
             <Outlet />
           </div>

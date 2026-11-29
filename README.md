@@ -83,6 +83,20 @@ supabase/
 | `npm run preview` | Preview production build |
 | `npm run lint`    | Type-check with TypeScript |
 
+## Offline access
+
+After signing in online and loading the installed app at least once, you can
+reopen it without a connection. If the session needs refreshing while offline,
+the app uses the previously stored identity for local access and checks the
+session again when connectivity returns. A first sign-in, signing out, and
+password changes require a connection; no password is stored for offline login.
+
+Offline data availability varies by feature. Expenses and grocery lists support
+queued changes, while other screens may require a connection. Cached financial
+data and the Supabase session are stored on the device, so use a trusted device
+and protect access to it. Server access remains subject to Supabase authentication
+and row-level security.
+
 ## Deployment (GitHub Pages)
 
 ### Routing & base path
