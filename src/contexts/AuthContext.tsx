@@ -6,12 +6,13 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { Session, User } from '@supabase/supabase-js'
-import { supabase } from '../lib/supabaseClient'
+import { isAuthRetryableFetchError, type Session, type User } from '@supabase/supabase-js'
+import { getStoredSessionUser, supabase } from '../lib/supabaseClient'
 
 interface AuthContextValue {
   user: User | null
   session: Session | null
+  isOfflineSession: boolean
   loading: boolean
   signUp: (email: string, password: string) => Promise<{ error: string | null }>
   signIn: (email: string, password: string) => Promise<{ error: string | null }>
@@ -26,6 +27,7 @@ export const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
+  const [offlineUser, setOfflineUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -34,19 +36,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
-      setSession(currentSession)
-      setLoading(false)
-    })
+    const client = supabase
+    let active = true
+    let authVersion = 0
+
+    async function restoreSession() {
+      const version = authVersion
+      try {
+        const { data, error } = await client.auth.getSession()
+        if (!active || version !== authVersion) return
+        setSession(data.session)
+        setOfflineUser(error && isAuthRetryableFetchError(error) ? getStoredSessionUser() : null)
+      } catch {
+        if (!active || version !== authVersion) return
+        setSession(null)
+        setOfflineUser(null)
+      } finally {
+        if (active && version === authVersion) setLoading(false)
+      }
+    }
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = client.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'INITIAL_SESSION' && !nextSession) return
+      authVersion++
       setSession(nextSession)
+      setOfflineUser(null)
       setLoading(false)
     })
 
-    return () => subscription.unsubscribe()
+    void restoreSession()
+    window.addEventListener('online', restoreSession)
+    return () => {
+      active = false
+      window.removeEventListener('online', restoreSession)
+      subscription.unsubscribe()
+    }
   }, [])
 
   const signUp = useCallback(async (email: string, password: string) => {
@@ -87,15 +113,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
-      user: session?.user ?? null,
+      user: session?.user ?? offlineUser,
       session,
+      isOfflineSession: !session && !!offlineUser,
       loading,
       signUp,
       signIn,
       changePassword,
       signOut,
     }),
-    [session, loading, signUp, signIn, changePassword, signOut],
+    [session, offlineUser, loading, signUp, signIn, changePassword, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
