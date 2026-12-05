@@ -107,7 +107,7 @@ export function useGroceryItems(listId: string | null) {
   }, [listId, refresh])
 
   const addItem = useCallback(
-    async (name: string, category: GroceryItemCategory) => {
+    async (name: string, category: GroceryItemCategory, initialPrice: number | null = null) => {
       if (!user || !listId) return { error: 'No list selected.' }
 
       const row: GroceryItem = {
@@ -116,7 +116,7 @@ export function useGroceryItems(listId: string | null) {
         name,
         category,
         checked: false,
-        price: null,
+        price: initialPrice,
         created_at: new Date().toISOString(),
       }
 

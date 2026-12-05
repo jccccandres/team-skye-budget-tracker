@@ -7,8 +7,13 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { PageHeader } from '../components/ui/PageHeader'
 import { useGroceryItems } from '../hooks/useGroceryItems'
 import { useGroceryLists } from '../hooks/useGroceryLists'
+import { useSavedGroceryItems } from '../hooks/useSavedGroceryItems'
 import { formatCurrency } from '../lib/format'
-import type { GroceryItem, GroceryItemCategory } from '../types/database'
+import type { GroceryItem, GroceryItemCategory, GrocerySavedItem } from '../types/database'
+import { BarcodeScannerModal } from '../components/grocery/BarcodeScannerModal'
+import { BarcodeScanButton } from '../components/grocery/BarcodeScanButton'
+import { BarcodePriceModal } from '../components/grocery/BarcodePriceModal'
+import { UnknownBarcodeModal } from '../components/grocery/UnknownBarcodeModal'
 
 const sections: { category: GroceryItemCategory; label: string }[] = [
   { category: 'meat_frozen', label: 'Meat & Frozen' },
@@ -32,7 +37,11 @@ export function GroceryListDetailPage() {
     setChecked,
     removeItem,
   } = useGroceryItems(listId ?? null)
+  const savedCatalog = useSavedGroceryItems()
   const [pricePromptFor, setPricePromptFor] = useState<GroceryItem | null>(null)
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [unknownBarcode, setUnknownBarcode] = useState<string | null>(null)
+  const [knownBarcodeItem, setKnownBarcodeItem] = useState<GrocerySavedItem | null>(null)
 
   const list = lists.find((l) => l.id === listId)
 
@@ -51,6 +60,25 @@ export function GroceryListDetailPage() {
   async function handleRemove(item: GroceryItem) {
     if (!window.confirm(`Remove "${item.name}"?`)) return
     await removeItem(item.id)
+  }
+
+  async function handleBarcode(barcode: string) {
+    setScannerOpen(false)
+    try {
+      const saved = await savedCatalog.findByBarcode(barcode)
+      if (saved) setKnownBarcodeItem(saved)
+      else setUnknownBarcode(barcode)
+    } catch (lookupError) {
+      window.alert(lookupError instanceof Error ? lookupError.message : 'Could not look up barcode.')
+    }
+  }
+
+  async function addScannedItem(saved: GrocerySavedItem, price: number) {
+    const result = await savedCatalog.updatePriceFromScan(saved, price)
+    if (!result.error) {
+      await addItem(saved.name, saved.category, price)
+      setKnownBarcodeItem(null)
+    } else window.alert(result.error)
   }
 
   return (
@@ -79,8 +107,11 @@ export function GroceryListDetailPage() {
         </div>
       )}
 
-      <div className="mb-4">
-        <AddItemForm onSubmit={addItem} />
+      <div className="mb-4 flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <AddItemForm onSubmit={addItem} />
+        </div>
+        <BarcodeScanButton onClick={() => setScannerOpen(true)} />
       </div>
 
       {itemsLoading && items.length === 0 ? (
@@ -152,6 +183,36 @@ export function GroceryListDetailPage() {
             setPricePromptFor(null)
           }}
           onCancel={() => setPricePromptFor(null)}
+        />
+      )}
+
+      {scannerOpen && (
+        <BarcodeScannerModal
+          onBarcode={(barcode) => void handleBarcode(barcode)}
+          onCancel={() => setScannerOpen(false)}
+        />
+      )}
+
+      {unknownBarcode && (
+        <UnknownBarcodeModal
+          barcode={unknownBarcode}
+          onSave={async (input) => {
+            const result = await savedCatalog.createSaved({ barcode: unknownBarcode, ...input })
+            if (!result.error) {
+              await addItem(input.name, input.category, input.price)
+              setUnknownBarcode(null)
+            }
+            return result
+          }}
+          onCancel={() => setUnknownBarcode(null)}
+        />
+      )}
+
+      {knownBarcodeItem && (
+        <BarcodePriceModal
+          item={knownBarcodeItem}
+          onConfirm={(price) => void addScannedItem(knownBarcodeItem, price)}
+          onCancel={() => setKnownBarcodeItem(null)}
         />
       )}
     </div>

@@ -322,3 +322,24 @@ export const INCOME_FREQUENCIES = [
   'Monthly',
   'Yearly',
 ] as const
+
+export interface GrocerySavedItem {
+  id: string
+  user_id: string
+  barcode: string
+  name: string
+  price: number
+  category: GroceryItemCategory
+  created_at: string
+  updated_at: string
+}
+
+export interface GroceryPriceHistory {
+  id: string
+  saved_item_id: string
+  user_id: string
+  old_price: number | null
+  new_price: number
+  source: 'manual' | 'scan'
+  changed_at: string
+}
