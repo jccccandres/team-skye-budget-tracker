@@ -42,6 +42,14 @@ export function useSavedGroceryItems() {
     return data as GrocerySavedItem | null
   }, [user])
 
+  const findByName = useCallback(async (name: string) => {
+    if (!user || !supabase) return null
+    const { data, error: lookupError } = await supabase
+      .from('grocery_saved_items').select('*').eq('user_id', user.id).ilike('name', name).maybeSingle()
+    if (lookupError) throw new Error(lookupError.message)
+    return data as GrocerySavedItem | null
+  }, [user])
+
   const createSaved = useCallback(async (input: { barcode: string; name: string; price: number; category: GroceryItemCategory }) => {
     if (!user || !supabase) return { error: 'Not authenticated.' }
     const row = {
@@ -96,5 +104,5 @@ export function useSavedGroceryItems() {
     return { error: null }
   }, [refresh])
 
-  return { items, history, loading, error, online, findByBarcode, createSaved, updateSaved, updatePriceFromScan, removeSaved, refresh }
+  return { items, history, loading, error, online, findByBarcode, findByName, createSaved, updateSaved, updatePriceFromScan, removeSaved, refresh }
 }

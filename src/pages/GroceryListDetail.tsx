@@ -153,21 +153,26 @@ export function GroceryListDetailPage() {
                         className="h-5 w-5 shrink-0 rounded border-slate-300 text-slate-900 focus:ring-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                         aria-label={`Mark ${item.name} as ${item.checked ? 'unchecked' : 'checked'}`}
                       />
-                      <span
-                        className={
-                          'min-w-0 flex-1 truncate text-sm ' +
-                          (item.checked
-                            ? 'text-slate-400 line-through dark:text-slate-500'
-                            : 'text-slate-900 dark:text-slate-100')
-                        }
-                      >
-                        {item.name}
-                        {item.checked && item.quantity !== 1 && (
-                          <span className="ml-2 text-xs font-medium text-slate-500 dark:text-slate-400">× {item.quantity}</span>
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={
+                            'block truncate text-sm ' +
+                            (item.checked
+                              ? 'text-slate-400 line-through dark:text-slate-500'
+                              : 'text-slate-900 dark:text-slate-100')
+                          }
+                        >
+                          {item.name}
+                          {pendingIds.has(item.id) ? (
+                            <span className="ml-2 text-xs text-slate-400 dark:text-slate-500">(not synced)</span>
+                          ) : null}
+                        </span>
+                        {item.checked && (item.quantity !== 1 || item.unit_price != null) && (
+                          <span className="mt-0.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
+                            {item.quantity !== 1 ? `× ${item.quantity}` : 'Quantity 1'}
+                            {item.unit_price != null ? ` · ${formatCurrency(item.unit_price)} per piece` : ''}
+                          </span>
                         )}
-                        {pendingIds.has(item.id) ? (
-                          <span className="ml-2 text-xs text-slate-400 dark:text-slate-500">(not synced)</span>
-                        ) : null}
                       </span>
                       {item.checked && item.price != null && (
                         <span className="flex shrink-0 flex-col items-end">
@@ -203,8 +208,25 @@ export function GroceryListDetailPage() {
           initialPrice={pricePromptFor.unit_price ?? pricePromptFor.price}
           initialQuantity={pricePromptFor.quantity ?? 1}
           onConfirm={(totalPrice, quantity, unitPrice) => {
-            void setChecked(pricePromptFor.id, true, totalPrice, pricePromptFor.previous_price ?? pricePromptFor.price, quantity, unitPrice)
-            setPricePromptFor(null)
+            void (async () => {
+              await setChecked(pricePromptFor.id, true, totalPrice, pricePromptFor.previous_price ?? pricePromptFor.price, quantity, unitPrice)
+
+              if (unitPrice != null) {
+                try {
+                  const saved = await savedCatalog.findByName(pricePromptFor.name)
+                  if (saved) {
+                    await savedCatalog.updatePriceFromScan(saved, unitPrice)
+                    const store = list?.store_id
+                      ? storeCatalog.stores.find((candidate) => candidate.id === list.store_id)
+                      : undefined
+                    if (store) await storeCatalog.addSavedItem(store.id, saved, unitPrice)
+                  }
+                } catch (syncError) {
+                  console.error('Could not update saved grocery item price', syncError)
+                }
+              }
+              setPricePromptFor(null)
+            })()
           }}
           onCancel={() => setPricePromptFor(null)}
         />
