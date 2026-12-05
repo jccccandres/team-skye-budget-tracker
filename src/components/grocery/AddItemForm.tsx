@@ -44,9 +44,9 @@ export function AddItemForm({ onSubmit }: AddItemFormProps) {
           placeholder="Add an item…"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-0"
+          className="mt-0 min-h-11 rounded-xl"
         />
-        <PrimaryButton type="submit" disabled={submitting || !name.trim()}>
+        <PrimaryButton type="submit" className="min-h-11 rounded-xl px-5" disabled={submitting || !name.trim()}>
           Add
         </PrimaryButton>
       </div>
@@ -57,7 +57,7 @@ export function AddItemForm({ onSubmit }: AddItemFormProps) {
             type="button"
             onClick={() => setCategory(c.value)}
             className={
-              'rounded-full px-3 py-1 text-xs font-medium transition-colors ' +
+              'min-h-9 rounded-full px-3 py-2 text-xs font-semibold shadow-sm transition-all active:scale-95 ' +
               (category === c.value
                 ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700')

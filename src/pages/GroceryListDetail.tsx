@@ -119,7 +119,7 @@ export function GroceryListDetailPage() {
         </div>
       )}
 
-      <div className="mb-4 flex items-start gap-2">
+      <div className="mb-4 flex items-start gap-2 sm:gap-3">
         <div className="min-w-0 flex-1">
           <AddItemForm onSubmit={addItem} />
         </div>
@@ -189,7 +189,7 @@ export function GroceryListDetailPage() {
                       <button
                         type="button"
                         onClick={() => void handleRemove(item)}
-                        className="shrink-0 text-xs text-slate-400 hover:text-red-600 dark:text-slate-500 dark:hover:text-red-400"
+                        className="min-h-10 shrink-0 rounded-lg px-2 text-xs font-medium text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/30 dark:hover:text-red-400"
                       >
                         Remove
                       </button>

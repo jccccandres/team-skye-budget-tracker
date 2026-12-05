@@ -53,20 +53,21 @@ export function GroceryListsPage() {
             : `${lists.length} list${lists.length === 1 ? '' : 's'} · Offline — changes will sync when you're back online`
         }
         action={
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex">
             <Link
               to="/grocery/saved-items"
-              className="inline-flex h-10 items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               Saved items
             </Link>
             <Link
               to="/grocery/stores"
-              className="inline-flex h-10 items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               Stores
             </Link>
             <PrimaryButton
+              className="col-span-2 min-h-11 rounded-xl shadow-sm sm:col-span-1"
               onClick={() => {
                 setEditing(null)
                 setShowForm(true)
@@ -99,7 +100,7 @@ export function GroceryListsPage() {
           {lists.map((list) => (
             <div
               key={list.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+              className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_8px_30px_rgba(15,23,42,0.06)] transition hover:-translate-y-0.5 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
             >
               {list.user_id === user?.id ? null : (
                 <p className="mb-1 text-xs font-medium uppercase tracking-wide text-sky-600 dark:text-sky-400">
@@ -120,6 +121,7 @@ export function GroceryListsPage() {
                 {list.user_id === user?.id ? (
                   <>
                     <SecondaryButton
+                      className="min-h-10 rounded-xl"
                       disabled={pendingIds.has(list.id)}
                       onClick={() => {
                         setSharing(list)
@@ -128,6 +130,7 @@ export function GroceryListsPage() {
                       Share
                     </SecondaryButton>
                     <SecondaryButton
+                      className="min-h-10 rounded-xl"
                       onClick={() => {
                         setEditing(list)
                         setShowForm(true)
@@ -135,7 +138,12 @@ export function GroceryListsPage() {
                     >
                       Rename
                     </SecondaryButton>
-                    <SecondaryButton onClick={() => void handleDelete(list)}>Delete</SecondaryButton>
+                    <SecondaryButton
+                      className="min-h-10 rounded-xl"
+                      onClick={() => void handleDelete(list)}
+                    >
+                      Delete
+                    </SecondaryButton>
                   </>
                 ) : null}
               </div>
