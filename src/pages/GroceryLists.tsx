@@ -8,6 +8,7 @@ import { ErrorAlert } from '../components/ui/ErrorAlert'
 import { Modal } from '../components/ui/Modal'
 import { PageHeader, PrimaryButton, SecondaryButton } from '../components/ui/PageHeader'
 import { useGroceryLists } from '../hooks/useGroceryLists'
+import { useGroceryStores } from '../hooks/useGroceryStores'
 import { useAuth } from '../hooks/useAuth'
 import { formatDateTime } from '../lib/format'
 import type { GroceryList } from '../types/database'
@@ -27,6 +28,7 @@ export function GroceryListsPage() {
     inviteToList,
     respondToInvite,
   } = useGroceryLists()
+  const { stores } = useGroceryStores()
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<GroceryList | null>(null)
   const [sharing, setSharing] = useState<GroceryList | null>(null)
@@ -57,6 +59,12 @@ export function GroceryListsPage() {
               className="inline-flex h-10 items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               Saved items
+            </Link>
+            <Link
+              to="/grocery/stores"
+              className="inline-flex h-10 items-center rounded-md border border-slate-300 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              Stores
             </Link>
             <PrimaryButton
               onClick={() => {
@@ -104,6 +112,9 @@ export function GroceryListsPage() {
                   Created {formatDateTime(list.created_at)}
                   {pendingIds.has(list.id) ? ' · Not synced yet' : ''}
                 </p>
+                <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                  {stores.find((store) => store.id === list.store_id)?.name ?? 'No store selected'}
+                </p>
               </Link>
               <div className="mt-3 flex flex-wrap gap-2">
                 {list.user_id === user?.id ? (
@@ -137,7 +148,7 @@ export function GroceryListsPage() {
         <Modal title={editing ? 'Rename list' : 'New grocery list'} onClose={closeForm}>
           <GroceryListForm
             initial={editing ?? undefined}
-            onSubmit={(name) => (editing ? update(editing.id, { name }) : create({ name }))}
+            onSubmit={(name, storeId) => (editing ? update(editing.id, { name, store_id: storeId }) : create({ name, store_id: storeId }))}
             onCancel={closeForm}
           />
         </Modal>

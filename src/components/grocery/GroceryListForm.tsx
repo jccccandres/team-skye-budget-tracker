@@ -3,17 +3,20 @@ import { ErrorAlert } from '../ui/ErrorAlert'
 import { FormField, TextInput } from '../ui/FormField'
 import { PrimaryButton } from '../ui/PageHeader'
 import type { GroceryList } from '../../types/database'
+import { useGroceryStores } from '../../hooks/useGroceryStores'
 
 interface GroceryListFormProps {
   initial?: GroceryList
-  onSubmit: (name: string) => Promise<{ error: string | null }>
+  onSubmit: (name: string, storeId: string | null) => Promise<{ error: string | null }>
   onCancel: () => void
 }
 
 export function GroceryListForm({ initial, onSubmit, onCancel }: GroceryListFormProps) {
   const [name, setName] = useState(initial?.name ?? '')
+  const [storeId, setStoreId] = useState(initial?.store_id ?? '')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const { stores } = useGroceryStores()
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -25,7 +28,7 @@ export function GroceryListForm({ initial, onSubmit, onCancel }: GroceryListForm
     }
 
     setSubmitting(true)
-    const result = await onSubmit(name.trim())
+    const result = await onSubmit(name.trim(), storeId || null)
     if (result.error) setError(result.error)
     else onCancel()
     setSubmitting(false)
@@ -43,6 +46,22 @@ export function GroceryListForm({ initial, onSubmit, onCancel }: GroceryListForm
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
+      </FormField>
+
+      <FormField label="Store" htmlFor="grocery-list-store">
+        <select
+          id="grocery-list-store"
+          value={storeId}
+          onChange={(event) => setStoreId(event.target.value)}
+          className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+        >
+          <option value="">No store selected</option>
+          {stores.map((store) => (
+            <option key={store.id} value={store.id}>
+              {store.name}
+            </option>
+          ))}
+        </select>
       </FormField>
 
       {error && <ErrorAlert message={error} />}

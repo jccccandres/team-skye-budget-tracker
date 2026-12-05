@@ -8,6 +8,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { useGroceryItems } from '../hooks/useGroceryItems'
 import { useGroceryLists } from '../hooks/useGroceryLists'
 import { useSavedGroceryItems } from '../hooks/useSavedGroceryItems'
+import { useGroceryStores } from '../hooks/useGroceryStores'
 import { formatCurrency } from '../lib/format'
 import type { GroceryItem, GroceryItemCategory, GrocerySavedItem } from '../types/database'
 import { BarcodeScannerModal } from '../components/grocery/BarcodeScannerModal'
@@ -38,6 +39,7 @@ export function GroceryListDetailPage() {
     removeItem,
   } = useGroceryItems(listId ?? null)
   const savedCatalog = useSavedGroceryItems()
+  const storeCatalog = useGroceryStores()
   const [pricePromptFor, setPricePromptFor] = useState<GroceryItem | null>(null)
   const [scannerOpen, setScannerOpen] = useState(false)
   const [unknownBarcode, setUnknownBarcode] = useState<string | null>(null)
@@ -66,15 +68,25 @@ export function GroceryListDetailPage() {
     setScannerOpen(false)
     try {
       const saved = await savedCatalog.findByBarcode(barcode)
-      if (saved) setKnownBarcodeItem(saved)
-      else setUnknownBarcode(barcode)
+      if (saved) {
+        const store = list?.store_id ? storeCatalog.stores.find((candidate) => candidate.id === list.store_id) : undefined
+        const storeItem = store?.items.find((candidate) => candidate.saved_item_id === saved.id)
+        setKnownBarcodeItem(storeItem ? { ...saved, price: storeItem.price } : saved)
+      } else setUnknownBarcode(barcode)
     } catch (lookupError) {
       window.alert(lookupError instanceof Error ? lookupError.message : 'Could not look up barcode.')
     }
   }
 
   async function addScannedItem(saved: GrocerySavedItem, price: number) {
-    const result = await savedCatalog.updatePriceFromScan(saved, price)
+    const selectedStore = list?.store_id
+      ? storeCatalog.stores.find((candidate) => candidate.id === list.store_id)
+      : undefined
+
+    const result = selectedStore
+      ? await storeCatalog.addSavedItem(selectedStore.id, saved, price)
+      : await savedCatalog.updatePriceFromScan(saved, price)
+
     if (!result.error) {
       await addItem(saved.name, saved.category, price)
       setKnownBarcodeItem(null)

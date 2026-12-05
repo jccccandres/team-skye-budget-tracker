@@ -89,7 +89,8 @@ export function useGroceryItems(listId: string | null) {
   useEffect(() => {
     if (!supabase || !listId) return
 
-    const channel = supabase.channel(`grocery-items:${listId}`)
+    const client = supabase
+    const channel = client.channel(`grocery-items:${listId}`)
 
     channel
       .on(
@@ -102,7 +103,7 @@ export function useGroceryItems(listId: string | null) {
       .subscribe()
 
     return () => {
-      void supabase.removeChannel(channel)
+      void client.removeChannel(channel)
     }
   }, [listId, refresh])
 
@@ -113,6 +114,7 @@ export function useGroceryItems(listId: string | null) {
       const row: GroceryItem = {
         id: crypto.randomUUID(),
         list_id: listId,
+        store_id: null,
         name,
         category,
         checked: false,

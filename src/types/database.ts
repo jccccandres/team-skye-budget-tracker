@@ -171,6 +171,7 @@ export interface GroceryList {
   id: string
   user_id: string
   name: string
+  store_id: string | null
   created_at: string
 }
 
@@ -201,6 +202,7 @@ export type GroceryItemCategory =
 export interface GroceryItem {
   id: string
   list_id: string
+  store_id: string | null
   name: string
   category: GroceryItemCategory
   checked: boolean
@@ -246,11 +248,11 @@ export type SavingsTransactionInsert = Pick<
   'amount' | 'type' | 'date' | 'note'
 >
 
-export type GroceryListInsert = Pick<GroceryList, 'id' | 'name'>
-export type GroceryListUpdate = Pick<GroceryList, 'name'>
+export type GroceryListInsert = Pick<GroceryList, 'id' | 'name'> & Partial<Pick<GroceryList, 'store_id'>>
+export type GroceryListUpdate = Pick<GroceryList, 'name'> & Partial<Pick<GroceryList, 'store_id'>>
 
 export type GroceryItemInsert = Pick<GroceryItem, 'id' | 'list_id' | 'name' | 'category'>
-export type GroceryItemUpdate = Partial<Pick<GroceryItem, 'name' | 'category' | 'checked' | 'price'>>
+export type GroceryItemUpdate = Partial<Pick<GroceryItem, 'name' | 'category' | 'checked' | 'price' | 'store_id'>>
 
 export interface CreateTransferInput {
   amount: number
@@ -342,4 +344,24 @@ export interface GroceryPriceHistory {
   new_price: number
   source: 'manual' | 'scan'
   changed_at: string
+}
+
+export interface GroceryStore {
+  id: string
+  user_id: string
+  name: string
+  address: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface GroceryStoreItem {
+  id: string
+  store_id: string
+  saved_item_id: string
+  user_id: string
+  price: number
+  barcode: string | null
+  created_at: string
+  updated_at: string
 }

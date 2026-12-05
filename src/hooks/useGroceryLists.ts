@@ -123,6 +123,7 @@ export function useGroceryLists() {
         id: crypto.randomUUID(),
         user_id: user.id,
         name: input.name,
+        store_id: input.store_id ?? null,
         created_at: new Date().toISOString(),
         members: [],
       }
@@ -131,6 +132,7 @@ export function useGroceryLists() {
         id: row.id,
         user_id: row.user_id,
         name: row.name,
+        store_id: row.store_id,
         created_at: row.created_at,
       }
 
@@ -171,6 +173,7 @@ export function useGroceryLists() {
         id: row.id,
         user_id: row.user_id,
         name: row.name,
+        store_id: row.store_id,
         created_at: row.created_at,
       }
 
