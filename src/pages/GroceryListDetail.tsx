@@ -88,7 +88,7 @@ export function GroceryListDetailPage() {
       : await savedCatalog.updatePriceFromScan(saved, price)
 
     if (!result.error) {
-      await addItem(saved.name, saved.category, price, true, list?.store_id ?? null)
+      await addItem(saved.name, saved.category, price, true, list?.store_id ?? null, knownBarcodeItem?.price ?? saved.price)
       setKnownBarcodeItem(null)
     } else window.alert(result.error)
   }
@@ -167,8 +167,15 @@ export function GroceryListDetailPage() {
                         ) : null}
                       </span>
                       {item.checked && item.price != null && (
-                        <span className="shrink-0 text-sm font-medium text-slate-700 dark:text-slate-300">
-                          {formatCurrency(item.price)}
+                        <span className="flex shrink-0 flex-col items-end">
+                          <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                            {formatCurrency(item.price)}
+                          </span>
+                          {item.previous_price != null && item.previous_price !== item.price && (
+                            <span className="text-xs text-slate-400 dark:text-slate-500">
+                              Previous {formatCurrency(item.previous_price)}
+                            </span>
+                          )}
                         </span>
                       )}
                       <button

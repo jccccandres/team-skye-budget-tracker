@@ -207,6 +207,7 @@ export interface GroceryItem {
   category: GroceryItemCategory
   checked: boolean
   price: number | null
+  previous_price: number | null
   created_at: string
 }
 
@@ -252,7 +253,7 @@ export type GroceryListInsert = Pick<GroceryList, 'id' | 'name'> & Partial<Pick<
 export type GroceryListUpdate = Pick<GroceryList, 'name'> & Partial<Pick<GroceryList, 'store_id'>>
 
 export type GroceryItemInsert = Pick<GroceryItem, 'id' | 'list_id' | 'name' | 'category'>
-export type GroceryItemUpdate = Partial<Pick<GroceryItem, 'name' | 'category' | 'checked' | 'price' | 'store_id'>>
+export type GroceryItemUpdate = Partial<Pick<GroceryItem, 'name' | 'category' | 'checked' | 'price' | 'previous_price' | 'store_id'>>
 
 export interface CreateTransferInput {
   amount: number

@@ -4,6 +4,10 @@
 -- Drops tables first (removes RLS policies), then functions, then types.
 
 -- 1. Tables (CASCADE removes policies, triggers, and FK dependencies)
+DROP TABLE IF EXISTS grocery_store_items CASCADE;
+DROP TABLE IF EXISTS grocery_price_history CASCADE;
+DROP TABLE IF EXISTS grocery_saved_items CASCADE;
+DROP TABLE IF EXISTS grocery_stores CASCADE;
 DROP TABLE IF EXISTS grocery_items CASCADE;
 DROP TABLE IF EXISTS grocery_list_invites CASCADE;
 DROP TABLE IF EXISTS grocery_list_members CASCADE;
@@ -38,6 +42,7 @@ DROP FUNCTION IF EXISTS public.apply_debt_payment() CASCADE;
 DROP FUNCTION IF EXISTS public.delete_linked_transfer() CASCADE;
 DROP FUNCTION IF EXISTS public.is_grocery_list_owner(UUID) CASCADE;
 DROP FUNCTION IF EXISTS public.is_grocery_list_member(UUID) CASCADE;
+DROP FUNCTION IF EXISTS public.record_grocery_price_change() CASCADE;
 
 -- 3. Types
 DROP TYPE IF EXISTS debt_type;
