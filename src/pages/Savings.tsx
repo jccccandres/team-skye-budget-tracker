@@ -9,6 +9,8 @@ import { PageHeader, PrimaryButton, SecondaryButton } from '../components/ui/Pag
 import { useSavingsGoals, useSavingsTransactions } from '../hooks/useSavings'
 import { formatCurrency, formatDate } from '../lib/format'
 import type { SavingsGoal } from '../types/database'
+import { PiggyBank } from 'lucide-react'
+import { ExpandableAccountCard } from '../components/ui/ExpandableAccountCard'
 
 function GoalCard({ goal, onEdit, onDelete }: { goal: SavingsGoal; onEdit: () => void; onDelete: () => void }) {
   const [expanded, setExpanded] = useState(false)
@@ -31,74 +33,75 @@ function GoalCard({ goal, onEdit, onDelete }: { goal: SavingsGoal; onEdit: () =>
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h3 className="font-medium text-slate-900 dark:text-slate-100">{goal.name}</h3>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            {formatCurrency(goal.current_amount)}
-            {goal.target_amount ? ` of ${formatCurrency(goal.target_amount)}` : ' saved'}
-            {goal.target_date ? ` · Target ${formatDate(goal.target_date)}` : ''}
-          </p>
-        </div>
-      </div>
+    <>
+      <ExpandableAccountCard
+        title={goal.name}
+        subtitle={goal.target_date ? `Target ${formatDate(goal.target_date)}` : 'No target date'}
+        icon={<PiggyBank className="h-5 w-5" />}
+        balanceLabel="Saved"
+        balance={formatCurrency(goal.current_amount)}
+        balanceVariant="positive"
+        expanded={expanded}
+        onToggle={() => setExpanded((value) => !value)}
+        details={
+          <div>
+            {goal.target_amount ? (
+              <div>
+                <div className="mb-2 flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <span>Progress</span>
+                  <span>{formatCurrency(goal.target_amount)} target</span>
+                </div>
+                <ProgressBar current={goal.current_amount} target={goal.target_amount} />
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500 dark:text-slate-400">No target amount set.</p>
+            )}
 
-      {goal.target_amount ? (
-        <div className="mt-3">
-          <ProgressBar current={goal.current_amount} target={goal.target_amount} />
-        </div>
-      ) : null}
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <PrimaryButton onClick={() => setShowTxnForm(true)}>Deposit / Withdraw</PrimaryButton>
-        <SecondaryButton onClick={() => setExpanded((v) => !v)}>
-          {expanded ? 'Hide history' : 'View history'}
-        </SecondaryButton>
-        <SecondaryButton onClick={onEdit}>Edit</SecondaryButton>
-        <SecondaryButton onClick={onDelete}>Delete</SecondaryButton>
-      </div>
-
-      {expanded && (
-        <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
-          {loading ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400">Loading history…</p>
-          ) : transactions.length === 0 ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400">No transactions yet.</p>
-          ) : (
-            <ul className="space-y-2">
-              {transactions.map((txn) => (
-                <li key={txn.id} className="flex items-center justify-between text-sm">
-                  <div>
-                    <span className="text-slate-700 dark:text-slate-300">{formatDate(txn.date)}</span>
-                    {txn.note ? (
-                      <span className="text-slate-400 dark:text-slate-500"> · {txn.note}</span>
-                    ) : null}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={
-                        txn.type === 'deposit'
-                          ? 'font-medium text-emerald-700 dark:text-emerald-400'
-                          : 'font-medium text-red-700 dark:text-red-400'
-                      }
-                    >
-                      {txn.type === 'deposit' ? '+' : '−'}
-                      {formatCurrency(txn.amount)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteTransaction(txn.id)}
-                      className="text-xs text-slate-400 hover:text-red-600 dark:text-slate-500 dark:hover:text-red-400"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+            {loading ? (
+              <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Loading history…</p>
+            ) : transactions.length === 0 ? (
+              <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">No transactions yet.</p>
+            ) : (
+              <ul className="mt-4 space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                {transactions.map((txn) => (
+                  <li key={txn.id} className="flex items-center justify-between text-sm">
+                    <div>
+                      <span className="text-slate-700 dark:text-slate-300">{formatDate(txn.date)}</span>
+                      {txn.note ? <span className="text-slate-400 dark:text-slate-500"> · {txn.note}</span> : null}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={
+                          txn.type === 'deposit'
+                            ? 'font-medium text-emerald-700 dark:text-emerald-400'
+                            : 'font-medium text-red-700 dark:text-red-400'
+                        }
+                      >
+                        {txn.type === 'deposit' ? '+' : '−'}
+                        {formatCurrency(txn.amount)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteTransaction(txn.id)}
+                        className="text-xs text-slate-400 hover:text-red-600"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        }
+        actions={
+          <>
+            <PrimaryButton onClick={() => setShowTxnForm(true)}>Deposit / Withdraw</PrimaryButton>
+            <SecondaryButton onClick={onEdit}>Edit</SecondaryButton>
+            <SecondaryButton onClick={onDelete}>Delete</SecondaryButton>
+          </>
+        }
+      />
 
       {showTxnForm && (
         <Modal title={`Add transaction · ${goal.name}`} onClose={() => setShowTxnForm(false)}>
@@ -108,7 +111,7 @@ function GoalCard({ goal, onEdit, onDelete }: { goal: SavingsGoal; onEdit: () =>
           />
         </Modal>
       )}
-    </div>
+    </>
   )
 }
 

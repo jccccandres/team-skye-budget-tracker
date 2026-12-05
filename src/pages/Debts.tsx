@@ -6,16 +6,8 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorAlert } from '../components/ui/ErrorAlert'
 import { Modal } from '../components/ui/Modal'
 import { PageHeader, PrimaryButton, SecondaryButton } from '../components/ui/PageHeader'
-import { RecordCard, RecordCardList } from '../components/ui/RecordCard'
+import { ExpandableAccountCard } from '../components/ui/ExpandableAccountCard'
 import { useDebts } from '../hooks/useDebts'
-import {
-  tableBody,
-  tableElement,
-  tableHead,
-  tableHeadCell,
-  tableRow,
-  tableWrapper,
-} from '../lib/classes'
 import { formatCurrency, formatDate } from '../lib/format'
 import {
   DEBT_CATEGORIES,
@@ -23,6 +15,7 @@ import {
   type Debt,
   type DebtCategory,
 } from '../types/database'
+import { Landmark } from 'lucide-react'
 
 type DebtFilter = 'all' | DebtCategory
 
@@ -51,6 +44,7 @@ export function DebtsPage() {
   const [createCategory, setCreateCategory] = useState<DebtCategory>('other')
   const [payingDebt, setPayingDebt] = useState<Debt | null>(null)
   const [historyDebt, setHistoryDebt] = useState<Debt | null>(null)
+  const [expandedDebts, setExpandedDebts] = useState(new Set<string>())
 
   const filteredItems = useMemo(() => {
     if (activeFilter === 'all') return items
@@ -130,100 +124,44 @@ export function DebtsPage() {
         />
       ) : (
         <>
-          <RecordCardList>
-            {filteredItems.map((debt) => (
-              <RecordCard
-                key={debt.id}
-                title={debt.name}
-                subtitle={debtCategoryLabel(debt.category)}
-                amount={formatCurrency(Number(debt.remaining_balance))}
-                amountVariant="debt"
-                meta={[
-                  { label: 'Payment', value: debtTypeLabel(debt.type) },
-                  { label: 'Total', value: formatCurrency(Number(debt.total_amount)) },
-                  {
-                    label: 'Monthly',
-                    value: debt.monthly_payment
-                      ? formatCurrency(Number(debt.monthly_payment))
-                      : '—',
-                  },
-                  {
-                    label: 'Due',
-                    value: debt.due_date ? formatDate(debt.due_date) : '—',
-                  },
-                ]}
-                onEdit={() => openEdit(debt)}
-                onDelete={() => void handleDelete(debt)}
-                extraActions={
-                  <>
-                    <SecondaryButton className="min-h-10 flex-1" onClick={() => setPayingDebt(debt)}>
-                      Pay
-                    </SecondaryButton>
-                    <SecondaryButton className="min-h-10 flex-1" onClick={() => setHistoryDebt(debt)}>
-                      History
-                    </SecondaryButton>
-                  </>
-                }
-              />
-            ))}
-          </RecordCardList>
-
-          <div className={`hidden md:block ${tableWrapper}`}>
-          <table className={tableElement}>
-            <thead className={tableHead}>
-              <tr>
-                <th className={`${tableHeadCell} text-left`}>Name</th>
-                {activeFilter === 'all' && (
-                  <th className={`${tableHeadCell} text-left`}>Category</th>
-                )}
-                <th className={`${tableHeadCell} text-left`}>Payment</th>
-                <th className={`${tableHeadCell} text-right`}>Total</th>
-                <th className={`${tableHeadCell} text-right`}>Remaining</th>
-                <th className={`${tableHeadCell} text-right`}>Monthly</th>
-                <th className={`${tableHeadCell} text-left`}>Due</th>
-                <th className={`${tableHeadCell} text-right`}>Actions</th>
-              </tr>
-            </thead>
-            <tbody className={tableBody}>
-              {filteredItems.map((debt) => (
-                <tr key={debt.id} className={tableRow}>
-                  <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">{debt.name}</td>
-                  {activeFilter === 'all' && (
-                    <td className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
-                      {debtCategoryLabel(debt.category)}
-                    </td>
-                  )}
-                  <td className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">{debtTypeLabel(debt.type)}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right text-sm text-slate-700 dark:text-slate-300">
-                    {formatCurrency(Number(debt.total_amount))}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right text-sm font-medium text-amber-700 dark:text-amber-400">
-                    {formatCurrency(Number(debt.remaining_balance))}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right text-sm text-slate-700 dark:text-slate-300">
-                    {debt.monthly_payment
-                      ? formatCurrency(Number(debt.monthly_payment))
-                      : '—'}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
-                    {debt.due_date ? formatDate(debt.due_date) : '—'}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right text-sm">
-                    <div className="flex justify-end gap-2">
-                      <SecondaryButton onClick={() => setPayingDebt(debt)}>Pay</SecondaryButton>
-                      <SecondaryButton onClick={() => setHistoryDebt(debt)}>History</SecondaryButton>
-                      <SecondaryButton onClick={() => openEdit(debt)}>
-                        Edit
-                      </SecondaryButton>
-                      <SecondaryButton onClick={() => void handleDelete(debt)}>
-                        Delete
-                      </SecondaryButton>
+          <div className="space-y-3 pb-4 md:hidden">
+            {filteredItems.map((debt) => {
+              const expanded = expandedDebts.has(debt.id)
+              return (
+                <ExpandableAccountCard
+                  key={debt.id}
+                  title={debt.name}
+                  subtitle={debtCategoryLabel(debt.category)}
+                  icon={<Landmark className="h-5 w-5" />}
+                  balanceLabel="Remaining"
+                  balance={formatCurrency(Number(debt.remaining_balance))}
+                  balanceVariant="warning"
+                  expanded={expanded}
+                  onToggle={() => setExpandedDebts((current) => {
+                    const next = new Set(current)
+                    if (next.has(debt.id)) next.delete(debt.id)
+                    else next.add(debt.id)
+                    return next
+                  })}
+                  details={(
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60"><span className="text-xs text-slate-500 dark:text-slate-400">Total</span><span className="mt-1 block text-lg font-bold text-slate-950 dark:text-slate-100">{formatCurrency(Number(debt.total_amount))}</span></div>
+                      <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60"><span className="text-xs text-slate-500 dark:text-slate-400">Monthly</span><span className="mt-1 block text-lg font-bold text-slate-950 dark:text-slate-100">{debt.monthly_payment ? formatCurrency(Number(debt.monthly_payment)) : '—'}</span></div>
+                      <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60"><span className="text-xs text-slate-500 dark:text-slate-400">Payment</span><span className="mt-1 block text-sm font-bold text-slate-950 dark:text-slate-100">{debtTypeLabel(debt.type)}</span></div>
+                      <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60"><span className="text-xs text-slate-500 dark:text-slate-400">Due</span><span className="mt-1 block text-sm font-bold text-slate-950 dark:text-slate-100">{debt.due_date ? formatDate(debt.due_date) : '—'}</span></div>
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  )}
+                  actions={(
+                    <>
+                      <SecondaryButton className="min-h-10 flex-1" onClick={() => setPayingDebt(debt)}>Pay</SecondaryButton>
+                      <SecondaryButton className="min-h-10 flex-1" onClick={() => setHistoryDebt(debt)}>History</SecondaryButton>
+                      <SecondaryButton className="min-h-10 flex-1" onClick={() => openEdit(debt)}>Edit</SecondaryButton>
+                      <SecondaryButton className="min-h-10 flex-1" onClick={() => void handleDelete(debt)}>Delete</SecondaryButton>
+                    </>
+                  )}
+                />
+              )
+            })}
           </div>
         </>
       )}

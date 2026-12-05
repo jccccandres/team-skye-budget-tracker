@@ -4,7 +4,7 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react
 // an input/select with a font-size under 16px. text-sm (14px) at sm+ keeps
 // the original compact desktop look, where zoom-on-focus doesn't happen.
 const inputClass =
-  'mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 sm:text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-slate-400 dark:focus:ring-slate-400'
+  'mt-1 block min-w-0 max-w-full box-border w-full appearance-auto rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 sm:text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-slate-400 dark:focus:ring-slate-400'
 
 interface FormFieldProps {
   label: string
@@ -14,7 +14,7 @@ interface FormFieldProps {
 
 export function FormField({ label, htmlFor, children }: FormFieldProps) {
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-700 dark:text-slate-300">
         {label}
       </label>

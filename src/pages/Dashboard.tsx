@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownRight, ArrowUpRight, ChevronDown, Plus, UserRound, Users, Wallet as WalletIcon } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronDown, CreditCard as CreditCardIcon, Landmark, PiggyBank, Plus, UserRound, Users, Wallet as WalletIcon } from 'lucide-react'
 import { DashboardActionMenu } from '../components/quick-add/DashboardActionMenu'
 import { QuickAddModals } from '../components/quick-add/QuickAddModals'
 import { savingsQuickAddActions, type QuickAddAction, type QuickAddScope } from '../components/quick-add/types'
@@ -10,7 +10,6 @@ import { ProgressBar } from '../components/savings/ProgressBar'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorAlert } from '../components/ui/ErrorAlert'
 import { PageHeader } from '../components/ui/PageHeader'
-import { StatCard } from '../components/ui/StatCard'
 import { useBalanceVerifications } from '../hooks/useBalanceVerifications'
 import { useDashboard } from '../hooks/useDashboard'
 import { usePreferences } from '../hooks/usePreferences'
@@ -18,8 +17,7 @@ import { useSavingsGoals } from '../hooks/useSavings'
 import { useWallets } from '../hooks/useWallets'
 import { listPanel } from '../lib/classes'
 import { formatCurrency, formatDate, formatDateTime, formatMonthDay } from '../lib/format'
-import { debtCategoryLabel, type DebtCategory, type Wallet } from '../types/database'
-import type { DebtBreakdown } from '../hooks/useDashboard'
+import { debtCategoryLabel, type Wallet } from '../types/database'
 import type { WalletWithMembers } from '../hooks/useWallets'
 import type { DashboardStatCardActions } from '../components/dashboard/DashboardStatCards'
 
@@ -34,16 +32,6 @@ function expenseSourceLabel(walletId: string | null, wallets: Wallet[]): string 
   const wallet = wallets.find((w) => w.id === walletId)
   return wallet ? `${wallet.name} (shared)` : 'Shared wallet'
 }
-
-function categoryHasDebt(breakdown: DebtBreakdown): boolean {
-  return breakdown.remaining > 0 || breakdown.monthly > 0
-}
-
-const debtCategoryCards: { category: DebtCategory; label: string }[] = [
-  { category: 'car_loan', label: 'Car loans remaining' },
-  { category: 'house_loan', label: 'House loans remaining' },
-  { category: 'other', label: 'Other debt remaining' },
-]
 
 function AccountOverviewCard({
   title,
@@ -173,8 +161,44 @@ function WalletAccountCard({
   )
 }
 
+function DashboardAccountCard({
+  title, subtitle, icon, balanceLabel, balance, balanceVariant = 'positive', expanded, onToggle, children,
+}: {
+  title: string
+  subtitle: string
+  icon: ReactNode
+  balanceLabel: string
+  balance: number
+  balanceVariant?: 'positive' | 'negative' | 'neutral' | 'warning'
+  expanded: boolean
+  onToggle: () => void
+  children?: ReactNode
+}) {
+  const balanceClasses = {
+    positive: 'text-emerald-700 dark:text-emerald-400',
+    negative: 'text-red-700 dark:text-red-400',
+    neutral: 'text-slate-950 dark:text-slate-100',
+    warning: 'text-amber-700 dark:text-amber-400',
+  }
+
+  return (
+    <article className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900">
+      <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex w-full items-center gap-3 p-4 text-left sm:p-5">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">{icon}</span>
+        <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-950 dark:text-slate-100">{title}</span><span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{subtitle}</span></span>
+        <span className="text-right"><span className="block text-[11px] font-medium uppercase tracking-wide text-slate-400">{balanceLabel}</span><span className={`mt-1 block text-lg font-bold tabular-nums ${balanceClasses[balanceVariant]}`}>{formatCurrency(balance)}</span></span>
+        <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+      </button>
+      {expanded && children ? <div className="border-t border-slate-100 p-3 dark:border-slate-800 sm:p-4">{children}</div> : null}
+    </article>
+  )
+}
+
 export function DashboardPage() {
   const [expandedWallets, setExpandedWallets] = useState(new Set<string>())
+  const [expandedSavings, setExpandedSavings] = useState(new Set<string>())
+  const [expandedCreditCards, setExpandedCreditCards] = useState(new Set<string>())
+  const [expandedDebts, setExpandedDebts] = useState(new Set<string>())
   const [isPersonalExpanded, setIsPersonalExpanded] = useState(false)
   const [actionMenu, setActionMenu] = useState<DashboardActionContext | null>(null)
   const [activeForm, setActiveForm] = useState<QuickAddAction | null>(null)
@@ -354,96 +378,76 @@ export function DashboardPage() {
           <section className="mt-8">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Savings</h3>
-              <Link
-                to="/savings"
-                className="text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
-              >
-                View all
-              </Link>
+              <Link to="/savings" className="text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">View all</Link>
             </div>
             {savingsLoading ? (
               <p className="text-sm text-slate-500 dark:text-slate-400">Loading savings…</p>
             ) : savingsGoals.length === 0 ? (
               <EmptyState message="No savings goals yet. Add one from the Savings page." />
             ) : (
-              <>
-                <StatCard
-                  label="Total saved"
-                  value={formatCurrency(
-                    savingsGoals.reduce((sum, g) => sum + Number(g.current_amount), 0),
-                  )}
-                  hint={`Across ${savingsGoals.length} goal${savingsGoals.length === 1 ? '' : 's'}`}
-                  variant="positive"
-                />
-                <div className="mt-4 space-y-3">
-                  {savingsGoals.map((goal) => {
-                    const goalContent = (
-                      <>
-                        <div className="flex items-center justify-between gap-3">
-                          <p className="font-medium text-slate-900 dark:text-slate-100">{goal.name}</p>
-                          <p className="shrink-0 text-sm text-slate-500 dark:text-slate-400">
-                            {formatCurrency(goal.current_amount)}
-                            {goal.target_amount ? ` of ${formatCurrency(goal.target_amount)}` : ' saved'}
-                          </p>
+              <div className="space-y-3">
+                {savingsGoals.map((goal) => (
+                  <DashboardAccountCard
+                    key={goal.id}
+                    title={goal.name}
+                    subtitle={goal.target_date ? `Target ${formatDate(goal.target_date)}` : 'No target date'}
+                    icon={<PiggyBank className="h-5 w-5" />}
+                    balanceLabel="Saved"
+                    balance={Number(goal.current_amount)}
+                    balanceVariant="positive"
+                    expanded={expandedSavings.has(goal.id)}
+                    onToggle={() => setExpandedSavings((current) => {
+                      const next = new Set(current)
+                      if (next.has(goal.id)) next.delete(goal.id)
+                      else next.add(goal.id)
+                      return next
+                    })}
+                  >
+                    <div>
+                      {goal.target_amount ? (
+                        <div>
+                          <div className="mb-2 flex justify-between text-xs text-slate-500 dark:text-slate-400"><span>Progress</span><span>{formatCurrency(goal.target_amount)} target</span></div>
+                          <ProgressBar current={goal.current_amount} target={goal.target_amount} />
                         </div>
-                        {goal.target_amount ? (
-                          <div className="mt-3">
-                            <ProgressBar current={goal.current_amount} target={goal.target_amount} />
-                          </div>
-                        ) : null}
-                      </>
-                    )
-
-                    return (
-                      <div
-                        key={goal.id}
-                        className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
-                      >
-                        {actionsEnabled ? (
-                          <button
-                            type="button"
-                            onClick={() => openActionMenu(savingsActionContext(goal.name, goal.id))}
-                            className="w-full cursor-pointer rounded-lg text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                          >
-                            {goalContent}
-                          </button>
-                        ) : (
-                          goalContent
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </>
+                      ) : <p className="text-sm text-slate-500 dark:text-slate-400">No target amount set.</p>}
+                      {actionsEnabled && (
+                        <div className="mt-3">
+                          <button type="button" onClick={() => openActionMenu(savingsActionContext(goal.name, goal.id))} className="min-h-10 w-full rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white dark:bg-slate-100 dark:text-slate-950">Deposit / Withdraw</button>
+                        </div>
+                      )}
+                    </div>
+                  </DashboardAccountCard>
+                ))}
+              </div>
             )}
           </section>
 
           {data.creditCards.length > 0 && (
             <section className="mt-8">
-              <h3 className="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">
-                Credit cards
-              </h3>
-              <div className="space-y-4">
+              <h3 className="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">Credit cards</h3>
+              <div className="space-y-3">
                 {data.creditCards.map((card) => (
-                  <div key={card.id}>
-                    <p className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-300">
-                      {card.name}
-                    </p>
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      <StatCard
-                        label="This month's bill"
-                        value={formatCurrency(card.billableThisMonth)}
-                        hint={`Due ${formatMonthDay(card.dueDateThisMonth)}`}
-                        variant="negative"
-                      />
-                      <StatCard
-                        label="Next month's bill"
-                        value={formatCurrency(card.billableNextMonth)}
-                        hint={`Due ${formatMonthDay(card.dueDateNextMonth)}`}
-                        variant="negative"
-                      />
+                  <DashboardAccountCard
+                    key={card.name}
+                    title={card.name}
+                    subtitle={`Due ${formatMonthDay(card.dueDateThisMonth)}`}
+                    icon={<CreditCardIcon className="h-5 w-5" />}
+                    balanceLabel="This month's bill"
+                    balance={card.billableThisMonth}
+                    balanceVariant="warning"
+                    expanded={expandedCreditCards.has(card.name)}
+                    onToggle={() => setExpandedCreditCards((current) => {
+                      const next = new Set(current)
+                      if (next.has(card.name)) next.delete(card.name)
+                      else next.add(card.name)
+                      return next
+                    })}
+                  >
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60"><span className="text-xs text-slate-500 dark:text-slate-400">Next month</span><span className="mt-1 block text-lg font-bold text-slate-950 dark:text-slate-100">{formatCurrency(card.billableNextMonth)}</span></div>
+                      <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60"><span className="text-xs text-slate-500 dark:text-slate-400">Next due date</span><span className="mt-1 block text-sm font-bold text-slate-950 dark:text-slate-100">{formatMonthDay(card.dueDateNextMonth)}</span></div>
                     </div>
-                  </div>
+                  </DashboardAccountCard>
                 ))}
               </div>
             </section>
@@ -451,67 +455,34 @@ export function DashboardPage() {
 
           {data.hasDebts && (
             <section className="mt-8">
-              <h3 className="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">
-                Loans &amp; debts
-              </h3>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {debtCategoryCards
-                  .filter(({ category }) => categoryHasDebt(data.debtByCategory[category]))
-                  .map(({ category, label }) => (
-                    <StatCard
-                      key={category}
-                      label={label}
-                      value={formatCurrency(data.debtByCategory[category].remaining)}
-                      hint={`${formatCurrency(data.debtByCategory[category].monthly)}/mo payments`}
-                    />
-                  ))}
-                <StatCard
-                  label="Total debt remaining"
-                  value={formatCurrency(data.totalDebtRemaining)}
-                  hint="Across all categories"
-                />
-                <StatCard
-                  label="Monthly debt payments"
-                  value={formatCurrency(data.totalMonthlyPayments)}
-                  hint="Sum of installment payments"
-                />
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Loans &amp; debts</h3>
+                <Link to="/debts" className="text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">View all</Link>
               </div>
-
-              <div className="mt-6">
-                <div className="mb-3 flex items-center justify-between">
-                  <h4 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                    Upcoming due dates
-                  </h4>
-                  <Link
-                    to="/debts"
-                    className="text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+              <div className="space-y-3">
+                {data.upcomingDebts.map((debt) => (
+                  <DashboardAccountCard
+                    key={debt.id}
+                    title={debt.name}
+                    subtitle={`${debtCategoryLabel(debt.category)} · Due ${debt.due_date ? formatDate(debt.due_date) : '—'}`}
+                    icon={<Landmark className="h-5 w-5" />}
+                    balanceLabel="Remaining"
+                    balance={Number(debt.remaining_balance)}
+                    balanceVariant="warning"
+                    expanded={expandedDebts.has(debt.id)}
+                    onToggle={() => setExpandedDebts((current) => {
+                      const next = new Set(current)
+                      if (next.has(debt.id)) next.delete(debt.id)
+                      else next.add(debt.id)
+                      return next
+                    })}
                   >
-                    View all
-                  </Link>
-                </div>
-                {data.upcomingDebts.length === 0 ? (
-                  <EmptyState message="No debts with due dates set." />
-                ) : (
-                  <ul className={listPanel}>
-                    {data.upcomingDebts.map((debt) => (
-                      <li key={debt.id} className="flex items-center justify-between px-4 py-3">
-                        <div>
-                          <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                            {debt.name}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {debtCategoryLabel(debt.category)}
-                            {' · Due '}
-                            {debt.due_date ? formatDate(debt.due_date) : '—'}
-                          </p>
-                        </div>
-                        <span className="text-sm font-medium text-amber-700 dark:text-amber-400">
-                          {formatCurrency(Number(debt.remaining_balance))}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60"><span className="text-xs text-slate-500 dark:text-slate-400">Monthly payment</span><span className="mt-1 block text-lg font-bold text-slate-950 dark:text-slate-100">{formatCurrency(Number(debt.monthly_payment ?? 0))}</span></div>
+                      <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60"><span className="text-xs text-slate-500 dark:text-slate-400">Total balance</span><span className="mt-1 block text-lg font-bold text-slate-950 dark:text-slate-100">{formatCurrency(Number(debt.total_amount))}</span></div>
+                    </div>
+                  </DashboardAccountCard>
+                ))}
               </div>
             </section>
           )}
