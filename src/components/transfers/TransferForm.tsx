@@ -188,7 +188,11 @@ export function TransferForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <FormField label="From" htmlFor="transfer-source-type">
+      <FormField label="Date" htmlFor="transfer-date">
+        <TextInput id="transfer-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+      </FormField>
+
+      <FormField label="Payment source" htmlFor="transfer-source-type">
         <SelectInput
           id="transfer-source-type"
           value={sourceType}
@@ -215,7 +219,7 @@ export function TransferForm({
         </FormField>
       )}
 
-      <FormField label="To" htmlFor="transfer-destination-type">
+      <FormField label="Log to" htmlFor="transfer-destination-type">
         <SelectInput
           id="transfer-destination-type"
           value={destinationType}
@@ -341,6 +345,17 @@ export function TransferForm({
         </FormField>
       )}
 
+      <FormField label="Fee (optional)" htmlFor="transfer-fee">
+        <TextInput
+          id="transfer-fee"
+          type="number"
+          min="0"
+          step="0.01"
+          value={fee}
+          onChange={(e) => setFee(e.target.value)}
+        />
+      </FormField>
+
       <FormField label="Amount" htmlFor="transfer-amount">
         <TextInput
           id="transfer-amount"
@@ -353,28 +368,7 @@ export function TransferForm({
         />
       </FormField>
 
-      <FormField label="Fee (optional)" htmlFor="transfer-fee">
-        <TextInput
-          id="transfer-fee"
-          type="number"
-          min="0"
-          step="0.01"
-          value={fee}
-          onChange={(e) => setFee(e.target.value)}
-        />
-      </FormField>
-
-      <FormField label="Date" htmlFor="transfer-date">
-        <TextInput
-          id="transfer-date"
-          type="date"
-          required
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-      </FormField>
-
-      <FormField label="Note (optional)" htmlFor="transfer-note">
+      <FormField label="Description" htmlFor="transfer-note">
         <TextInput
           id="transfer-note"
           type="text"

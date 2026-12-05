@@ -11,16 +11,20 @@ import {
 import { todayISO } from '../../lib/format'
 import { useCreditCards } from '../../hooks/useCreditCards'
 import { useToast } from '../../hooks/useToast'
+import { useWallets } from '../../hooks/useWallets'
 
 interface ExpenseFormProps {
   initial?: Expense
+  walletId?: string | null
+  onWalletIdChange?: (walletId: string | null) => void
   onSubmit: (data: ExpenseInsert) => Promise<{ error: string | null }>
   onCancel: () => void
 }
 
-export function ExpenseForm({ initial, onSubmit, onCancel }: ExpenseFormProps) {
+export function ExpenseForm({ initial, walletId, onWalletIdChange, onSubmit, onCancel }: ExpenseFormProps) {
   const { items: cards } = useCreditCards()
   const { showToast } = useToast()
+  const { wallets } = useWallets()
   const [amount, setAmount] = useState(initial?.amount?.toString() ?? '')
   const [category, setCategory] = useState(initial?.category ?? EXPENSE_CATEGORIES[0])
   const [description, setDescription] = useState(initial?.description ?? '')
@@ -74,38 +78,27 @@ export function ExpenseForm({ initial, onSubmit, onCancel }: ExpenseFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <FormField label="Amount" htmlFor="expense-amount">
-        <TextInput
-          id="expense-amount"
-          type="number"
-          min="0"
-          step="0.01"
-          required
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
+      <FormField label="Date" htmlFor="expense-date">
+        <TextInput id="expense-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
       </FormField>
 
+      {onWalletIdChange && (
+        <FormField label="Log to" htmlFor="expense-log-to">
+          <SelectInput id="expense-log-to" value={walletId ?? ''} onChange={(e) => onWalletIdChange(e.target.value || null)}>
+            <option value="">Personal</option>
+            {wallets.map((wallet) => <option key={wallet.id} value={wallet.id}>{wallet.name}</option>)}
+          </SelectInput>
+        </FormField>
+      )}
+
       <FormField label="Category" htmlFor="expense-category">
-        <SelectInput
-          id="expense-category"
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-        >
-          {EXPENSE_CATEGORIES.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
+        <SelectInput id="expense-category" value={category} onChange={(e) => setCategory(e.target.value)}>
+          {EXPENSE_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
         </SelectInput>
       </FormField>
 
       <FormField label="Payment source" htmlFor="expense-payment-source">
-        <SelectInput
-          id="expense-payment-source"
-          value={paymentSource}
-          onChange={(e) => setPaymentSource(e.target.value as ExpensePaymentSource)}
-        >
+        <SelectInput id="expense-payment-source" value={paymentSource} onChange={(e) => setPaymentSource(e.target.value as ExpensePaymentSource)}>
           <option value="wallet">Wallet</option>
           <option value="credit_card">Credit Card</option>
         </SelectInput>
@@ -113,42 +106,18 @@ export function ExpenseForm({ initial, onSubmit, onCancel }: ExpenseFormProps) {
 
       {paymentSource === 'credit_card' && (
         <FormField label="Credit card" htmlFor="expense-credit-card">
-          <SelectInput
-            id="expense-credit-card"
-            value={creditCardId}
-            onChange={(e) => setCreditCardId(e.target.value)}
-          >
-            {cards.length === 0 ? (
-              <option value="">Add a card first</option>
-            ) : (
-              cards.map((card) => (
-                <option key={card.id} value={card.id}>
-                  {card.name}
-                </option>
-              ))
-            )}
+          <SelectInput id="expense-credit-card" value={creditCardId} onChange={(e) => setCreditCardId(e.target.value)}>
+            {cards.length === 0 ? <option value="">Add a card first</option> : cards.map((card) => <option key={card.id} value={card.id}>{card.name}</option>)}
           </SelectInput>
         </FormField>
       )}
 
-      <FormField label="Description" htmlFor="expense-description">
-        <TextInput
-          id="expense-description"
-          type="text"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Optional"
-        />
+      <FormField label="Amount" htmlFor="expense-amount">
+        <TextInput id="expense-amount" type="number" min="0" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
       </FormField>
 
-      <FormField label="Date" htmlFor="expense-date">
-        <TextInput
-          id="expense-date"
-          type="date"
-          required
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
+      <FormField label="Description" htmlFor="expense-description">
+        <TextInput id="expense-description" type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" />
       </FormField>
 
       {error && <ErrorAlert message={error} />}

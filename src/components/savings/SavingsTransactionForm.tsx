@@ -46,6 +46,16 @@ export function SavingsTransactionForm({ defaultType = 'deposit', onSubmit, onCa
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <FormField label="Date" htmlFor="txn-date">
+        <TextInput
+          id="txn-date"
+          type="date"
+          required
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </FormField>
+
       <FormField label="Type" htmlFor="txn-type">
         <SelectInput
           id="txn-type"
@@ -69,17 +79,7 @@ export function SavingsTransactionForm({ defaultType = 'deposit', onSubmit, onCa
         />
       </FormField>
 
-      <FormField label="Date" htmlFor="txn-date">
-        <TextInput
-          id="txn-date"
-          type="date"
-          required
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-      </FormField>
-
-      <FormField label="Note (optional)" htmlFor="txn-note">
+      <FormField label="Description" htmlFor="txn-note">
         <TextInput
           id="txn-note"
           type="text"

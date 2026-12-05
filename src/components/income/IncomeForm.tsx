@@ -5,15 +5,19 @@ import { ErrorAlert } from '../ui/ErrorAlert'
 import { FormField, SelectInput, TextInput } from '../ui/FormField'
 import { PrimaryButton } from '../ui/PageHeader'
 import { useToast } from '../../hooks/useToast'
+import { useWallets } from '../../hooks/useWallets'
 
 interface IncomeFormProps {
   initial?: Income
+  walletId?: string | null
+  onWalletIdChange?: (walletId: string | null) => void
   onSubmit: (data: IncomeInsert) => Promise<{ error: string | null }>
   onCancel: () => void
 }
 
-export function IncomeForm({ initial, onSubmit, onCancel }: IncomeFormProps) {
+export function IncomeForm({ initial, walletId, onWalletIdChange, onSubmit, onCancel }: IncomeFormProps) {
   const { showToast } = useToast()
+  const { wallets } = useWallets()
   const [amount, setAmount] = useState(initial?.amount?.toString() ?? '')
   const [source, setSource] = useState(initial?.source ?? '')
   const [frequency, setFrequency] = useState(initial?.frequency ?? INCOME_FREQUENCIES[0])
@@ -57,17 +61,18 @@ export function IncomeForm({ initial, onSubmit, onCancel }: IncomeFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <FormField label="Amount" htmlFor="income-amount">
-        <TextInput
-          id="income-amount"
-          type="number"
-          min="0"
-          step="0.01"
-          required
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
+      <FormField label="Date" htmlFor="income-date">
+        <TextInput id="income-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
       </FormField>
+
+      {onWalletIdChange && (
+        <FormField label="Log to" htmlFor="income-log-to">
+          <SelectInput id="income-log-to" value={walletId ?? ''} onChange={(e) => onWalletIdChange(e.target.value || null)}>
+            <option value="">Personal</option>
+            {wallets.map((wallet) => <option key={wallet.id} value={wallet.id}>{wallet.name}</option>)}
+          </SelectInput>
+        </FormField>
+      )}
 
       <FormField label="Source" htmlFor="income-source">
         <TextInput
@@ -86,21 +91,19 @@ export function IncomeForm({ initial, onSubmit, onCancel }: IncomeFormProps) {
           value={frequency}
           onChange={(e) => setFrequency(e.target.value)}
         >
-          {INCOME_FREQUENCIES.map((freq) => (
-            <option key={freq} value={freq}>
-              {freq}
-            </option>
-          ))}
+          {INCOME_FREQUENCIES.map((freq) => <option key={freq} value={freq}>{freq}</option>)}
         </SelectInput>
       </FormField>
 
-      <FormField label="Date" htmlFor="income-date">
+      <FormField label="Amount" htmlFor="income-amount">
         <TextInput
-          id="income-date"
-          type="date"
+          id="income-amount"
+          type="number"
+          min="0"
+          step="0.01"
           required
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
         />
       </FormField>
 

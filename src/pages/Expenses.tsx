@@ -72,7 +72,11 @@ export function ExpensesPage() {
         }
       />
 
-      <WalletSwitcher wallets={wallets} activeWalletId={activeWalletId} onChange={setActiveWalletId} />
+      <WalletSwitcher
+        wallets={wallets}
+        activeWalletId={activeWalletId}
+        onChange={setActiveWalletId}
+      />
 
       {error && (
         <div className="mb-4">

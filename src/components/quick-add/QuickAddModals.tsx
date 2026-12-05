@@ -13,34 +13,6 @@ import { useToast } from '../../hooks/useToast'
 import { useWallets } from '../../hooks/useWallets'
 import type { QuickAddAction, QuickAddScope } from './types'
 
-function WalletPicker({
-  walletId,
-  onChange,
-}: {
-  walletId: string | null
-  onChange: (id: string | null) => void
-}) {
-  const { wallets } = useWallets()
-  if (wallets.length === 0) return null
-
-  return (
-    <FormField label="Log to" htmlFor="quick-add-wallet">
-      <SelectInput
-        id="quick-add-wallet"
-        value={walletId ?? ''}
-        onChange={(e) => onChange(e.target.value || null)}
-      >
-        <option value="">Personal</option>
-        {wallets.map((w) => (
-          <option key={w.id} value={w.id}>
-            {w.name}
-          </option>
-        ))}
-      </SelectInput>
-    </FormField>
-  )
-}
-
 interface QuickAddModalsProps {
   activeForm: QuickAddAction | null
   walletId: string | null
@@ -124,8 +96,12 @@ export function QuickAddModals({
       {activeForm === 'expense' && (
         <Modal title="Add expense" onClose={onClose}>
           <div className="space-y-4">
-            <WalletPicker walletId={walletId} onChange={onWalletIdChange} />
-            <ExpenseForm onSubmit={createExpense} onCancel={onClose} />
+            <ExpenseForm
+              walletId={walletId}
+              onWalletIdChange={onWalletIdChange}
+              onSubmit={createExpense}
+              onCancel={onClose}
+            />
           </div>
         </Modal>
       )}
@@ -133,8 +109,12 @@ export function QuickAddModals({
       {activeForm === 'income' && (
         <Modal title="Add income" onClose={onClose}>
           <div className="space-y-4">
-            <WalletPicker walletId={walletId} onChange={onWalletIdChange} />
-            <IncomeForm onSubmit={createIncome} onCancel={onClose} />
+            <IncomeForm
+              walletId={walletId}
+              onWalletIdChange={onWalletIdChange}
+              onSubmit={createIncome}
+              onCancel={onClose}
+            />
           </div>
         </Modal>
       )}
