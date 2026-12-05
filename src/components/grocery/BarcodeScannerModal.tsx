@@ -3,57 +3,67 @@ import { Modal } from '../ui/Modal'
 import { ErrorAlert } from '../ui/ErrorAlert'
 import { FormField, TextInput } from '../ui/FormField'
 import { PrimaryButton } from '../ui/PageHeader'
+import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser'
 
 interface Props { onBarcode: (barcode: string) => void; onCancel: () => void }
 
-type BarcodeDetectorInstance = { detect: (source: CanvasImageSource) => Promise<Array<{ rawValue: string }>> }
-declare global { interface Window { BarcodeDetector?: new (options?: { formats?: string[] }) => BarcodeDetectorInstance } }
-
 export function BarcodeScannerModal({ onBarcode, onCancel }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const animationRef = useRef<number | null>(null)
+  const controlsRef = useRef<IScannerControls | null>(null)
+  const onBarcodeRef = useRef(onBarcode)
   const [manual, setManual] = useState('')
   const [error, setError] = useState<string | null>(null)
 
+  useEffect(() => { onBarcodeRef.current = onBarcode }, [onBarcode])
+
   useEffect(() => {
     let stopped = false
+
     async function start() {
       if (!navigator.mediaDevices?.getUserMedia) {
         setError('Camera scanning is unavailable. Enter the barcode manually.')
         return
       }
-      if (!window.BarcodeDetector) {
-        setError('Camera barcode detection is not supported here. Enter the barcode manually.')
-        return
-      }
+      if (!videoRef.current) return
+
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } })
-        if (stopped) { stream.getTracks().forEach((track) => track.stop()); return }
-        streamRef.current = stream
-        if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play() }
-        const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'] })
-        const scan = async () => {
-          if (stopped || !videoRef.current) return
-          try {
-            const results = await detector.detect(videoRef.current)
-            const barcode = results[0]?.rawValue?.trim()
-            if (barcode) { onBarcode(barcode); return }
-          } catch { /* keep scanning */ }
-          animationRef.current = requestAnimationFrame(() => void scan())
-        }
-        void scan()
+        const reader = new BrowserMultiFormatReader()
+        controlsRef.current = await reader.decodeFromConstraints(
+          {
+            audio: false,
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+          },
+          videoRef.current,
+          (result) => {
+            if (stopped) return
+            const barcode = result?.getText().trim()
+            if (barcode) {
+              stopped = true
+              controlsRef.current?.stop()
+              onBarcodeRef.current(barcode)
+            }
+          },
+        )
       } catch (cameraError) {
-        setError(cameraError instanceof Error ? cameraError.message : 'Unable to access the camera.')
+        setError(
+          cameraError instanceof Error
+            ? `Unable to start the camera: ${cameraError.message}`
+            : 'Unable to start the camera. Enter the barcode manually.',
+        )
       }
     }
+
     void start()
     return () => {
       stopped = true
-      if (animationRef.current) cancelAnimationFrame(animationRef.current)
-      streamRef.current?.getTracks().forEach((track) => track.stop())
+      controlsRef.current?.stop()
+      controlsRef.current = null
     }
-  }, [onBarcode])
+  }, [])
 
   function submit(event: FormEvent) {
     event.preventDefault()
