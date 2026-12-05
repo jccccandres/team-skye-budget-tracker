@@ -53,7 +53,7 @@ export function GroceryListDetailPage() {
       if (!shouldUncheck) return
 
       // Unchecking clears the price too — it'll be re-prompted if checked again.
-      void setChecked(item.id, false, null)
+      void setChecked(item.id, false, null, item.price ?? item.previous_price)
     } else {
       setPricePromptFor(item)
     }
@@ -198,7 +198,7 @@ export function GroceryListDetailPage() {
         <PricePromptModal
           itemName={pricePromptFor.name}
           onConfirm={(price) => {
-            void setChecked(pricePromptFor.id, true, price)
+            void setChecked(pricePromptFor.id, true, price, pricePromptFor.previous_price ?? pricePromptFor.price)
             setPricePromptFor(null)
           }}
           onCancel={() => setPricePromptFor(null)}

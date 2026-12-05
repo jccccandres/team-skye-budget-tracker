@@ -154,7 +154,8 @@ export function useGroceryItems(listId: string | null) {
   // Toggling checked prompts for an optional price via the caller (the
   // page owns the price-prompt modal); this just applies the result.
   const setChecked = useCallback(
-    (id: string, checked: boolean, price: number | null) => updateItem(id, { checked, price }),
+    (id: string, checked: boolean, price: number | null, previousPrice: number | null = null) =>
+      updateItem(id, { checked, price, previous_price: previousPrice }),
     [updateItem],
   )
 
