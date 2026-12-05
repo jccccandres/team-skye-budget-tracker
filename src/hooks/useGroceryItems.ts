@@ -108,16 +108,16 @@ export function useGroceryItems(listId: string | null) {
   }, [listId, refresh])
 
   const addItem = useCallback(
-    async (name: string, category: GroceryItemCategory, initialPrice: number | null = null) => {
+    async (name: string, category: GroceryItemCategory, initialPrice: number | null = null, checked: boolean = false, initialStoreId: string | null = null) => {
       if (!user || !listId) return { error: 'No list selected.' }
 
       const row: GroceryItem = {
         id: crypto.randomUUID(),
         list_id: listId,
-        store_id: null,
+        store_id: initialStoreId,
         name,
         category,
-        checked: false,
+        checked,
         price: initialPrice,
         created_at: new Date().toISOString(),
       }

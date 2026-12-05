@@ -4,6 +4,7 @@ import { FormField, TextInput } from '../ui/FormField'
 import { PrimaryButton } from '../ui/PageHeader'
 import type { GroceryList } from '../../types/database'
 import { useGroceryStores } from '../../hooks/useGroceryStores'
+import { todayISO, formatDate } from '../../lib/format'
 
 interface GroceryListFormProps {
   initial?: GroceryList
@@ -34,8 +35,32 @@ export function GroceryListForm({ initial, onSubmit, onCancel }: GroceryListForm
     setSubmitting(false)
   }
 
+  function handleStoreChange(storeId: string) {
+    setStoreId(storeId)
+    if (!initial) {
+      const selected = stores.find((store) => store.id === storeId)
+      setName(selected ? `${selected.name} - ${formatDate(todayISO())}` : '')
+    }
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <FormField label="Store" htmlFor="grocery-list-store">
+        <select
+          id="grocery-list-store"
+          value={storeId}
+          onChange={(event) => handleStoreChange(event.target.value)}
+          className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+        >
+          <option value="">No store selected</option>
+          {stores.map((store) => (
+            <option key={store.id} value={store.id}>
+              {store.name}
+            </option>
+          ))}
+        </select>
+      </FormField>
+
       <FormField label="List name" htmlFor="grocery-list-name">
         <TextInput
           id="grocery-list-name"
@@ -46,22 +71,6 @@ export function GroceryListForm({ initial, onSubmit, onCancel }: GroceryListForm
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-      </FormField>
-
-      <FormField label="Store" htmlFor="grocery-list-store">
-        <select
-          id="grocery-list-store"
-          value={storeId}
-          onChange={(event) => setStoreId(event.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
-        >
-          <option value="">No store selected</option>
-          {stores.map((store) => (
-            <option key={store.id} value={store.id}>
-              {store.name}
-            </option>
-          ))}
-        </select>
       </FormField>
 
       {error && <ErrorAlert message={error} />}

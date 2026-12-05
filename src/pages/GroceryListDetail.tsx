@@ -88,7 +88,7 @@ export function GroceryListDetailPage() {
       : await savedCatalog.updatePriceFromScan(saved, price)
 
     if (!result.error) {
-      await addItem(saved.name, saved.category, price)
+      await addItem(saved.name, saved.category, price, true, list?.store_id ?? null)
       setKnownBarcodeItem(null)
     } else window.alert(result.error)
   }
@@ -211,7 +211,12 @@ export function GroceryListDetailPage() {
           onSave={async (input) => {
             const result = await savedCatalog.createSaved({ barcode: unknownBarcode, ...input })
             if (!result.error) {
-              await addItem(input.name, input.category, input.price)
+              if (list?.store_id) {
+                const saved = await savedCatalog.findByBarcode(unknownBarcode)
+                const store = storeCatalog.stores.find((candidate) => candidate.id === list.store_id)
+                if (saved && store) await storeCatalog.addSavedItem(store.id, saved, input.price)
+              }
+              await addItem(input.name, input.category, input.price, true, list?.store_id ?? null)
               setUnknownBarcode(null)
             }
             return result
