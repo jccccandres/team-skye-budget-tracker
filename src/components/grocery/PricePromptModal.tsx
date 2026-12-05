@@ -6,7 +6,9 @@ import { PrimaryButton } from '../ui/PageHeader'
 
 interface PricePromptModalProps {
   itemName: string
-  onConfirm: (price: number | null) => void
+  initialPrice?: number | null
+  initialQuantity?: number
+  onConfirm: (totalPrice: number | null, quantity: number, unitPrice: number | null) => void
   onCancel: () => void
 }
 
@@ -15,32 +17,39 @@ interface PricePromptModalProps {
  * can confirm with no price and the item still counts as checked, it just
  * won't contribute to the list total.
  */
-export function PricePromptModal({ itemName, onConfirm, onCancel }: PricePromptModalProps) {
-  const [price, setPrice] = useState('')
+export function PricePromptModal({ itemName, initialPrice, initialQuantity = 1, onConfirm, onCancel }: PricePromptModalProps) {
+  const [price, setPrice] = useState(initialPrice == null ? '' : String(initialPrice))
+  const [quantity, setQuantity] = useState(String(initialQuantity))
   const [error, setError] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
 
+    const parsedQuantity = Number(quantity)
+    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
+      setError('Enter a quantity greater than zero.')
+      return
+    }
+
     if (!price.trim()) {
-      onConfirm(null)
+      onConfirm(null, parsedQuantity, null)
       return
     }
 
-    const parsed = Number(price)
-    if (Number.isNaN(parsed) || parsed < 0) {
-      setError('Enter a valid price, or leave it blank.')
+    const unitPrice = Number(price)
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      setError('Enter a valid unit price, or leave it blank.')
       return
     }
 
-    onConfirm(parsed)
+    onConfirm(Number((unitPrice * parsedQuantity).toFixed(2)), parsedQuantity, unitPrice)
   }
 
   return (
     <Modal title={`Price for "${itemName}"`} onClose={onCancel}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <FormField label="Price (optional)" htmlFor="grocery-item-price">
+        <FormField label="Unit price (optional)" htmlFor="grocery-item-price">
           <TextInput
             id="grocery-item-price"
             type="number"
@@ -50,6 +59,17 @@ export function PricePromptModal({ itemName, onConfirm, onCancel }: PricePromptM
             placeholder="Leave blank to skip"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
+          />
+        </FormField>
+
+        <FormField label="Quantity" htmlFor="grocery-item-quantity">
+          <TextInput
+            id="grocery-item-quantity"
+            type="number"
+            min="0.001"
+            step="0.001"
+            value={quantity}
+            onChange={(event) => setQuantity(event.target.value)}
           />
         </FormField>
 

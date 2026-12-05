@@ -209,6 +209,8 @@ CREATE TABLE grocery_items (
   checked BOOLEAN NOT NULL DEFAULT false,
   price NUMERIC(12, 2) CHECK (price IS NULL OR price >= 0),
   previous_price NUMERIC(12, 2) CHECK (previous_price IS NULL OR previous_price >= 0),
+  quantity NUMERIC(12, 3) NOT NULL DEFAULT 1 CHECK (quantity > 0),
+  unit_price NUMERIC(12, 2) CHECK (unit_price IS NULL OR unit_price >= 0),
   store_id UUID REFERENCES grocery_stores (id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

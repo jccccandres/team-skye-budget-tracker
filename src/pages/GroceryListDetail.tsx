@@ -53,7 +53,7 @@ export function GroceryListDetailPage() {
       if (!shouldUncheck) return
 
       // Unchecking clears the price too — it'll be re-prompted if checked again.
-      void setChecked(item.id, false, null, item.price ?? item.previous_price)
+      void setChecked(item.id, false, null, item.previous_price ?? item.unit_price ?? item.price, item.quantity ?? 1, item.unit_price ?? item.price)
     } else {
       setPricePromptFor(item)
     }
@@ -88,7 +88,7 @@ export function GroceryListDetailPage() {
       : await savedCatalog.updatePriceFromScan(saved, price)
 
     if (!result.error) {
-      await addItem(saved.name, saved.category, price, true, list?.store_id ?? null, knownBarcodeItem?.price ?? saved.price)
+      await addItem(saved.name, saved.category, price, false, list?.store_id ?? null, knownBarcodeItem?.price ?? saved.price)
       setKnownBarcodeItem(null)
     } else window.alert(result.error)
   }
@@ -162,6 +162,9 @@ export function GroceryListDetailPage() {
                         }
                       >
                         {item.name}
+                        {item.checked && item.quantity !== 1 && (
+                          <span className="ml-2 text-xs font-medium text-slate-500 dark:text-slate-400">× {item.quantity}</span>
+                        )}
                         {pendingIds.has(item.id) ? (
                           <span className="ml-2 text-xs text-slate-400 dark:text-slate-500">(not synced)</span>
                         ) : null}
@@ -171,7 +174,7 @@ export function GroceryListDetailPage() {
                           <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
                             {formatCurrency(item.price)}
                           </span>
-                          {item.previous_price != null && item.previous_price !== item.price && (
+                          {item.previous_price != null && (
                             <span className="text-xs text-slate-400 dark:text-slate-500">
                               Previous {formatCurrency(item.previous_price)}
                             </span>
@@ -197,8 +200,10 @@ export function GroceryListDetailPage() {
       {pricePromptFor && (
         <PricePromptModal
           itemName={pricePromptFor.name}
-          onConfirm={(price) => {
-            void setChecked(pricePromptFor.id, true, price, pricePromptFor.previous_price ?? pricePromptFor.price)
+          initialPrice={pricePromptFor.unit_price ?? pricePromptFor.price}
+          initialQuantity={pricePromptFor.quantity ?? 1}
+          onConfirm={(totalPrice, quantity, unitPrice) => {
+            void setChecked(pricePromptFor.id, true, totalPrice, pricePromptFor.previous_price ?? pricePromptFor.price, quantity, unitPrice)
             setPricePromptFor(null)
           }}
           onCancel={() => setPricePromptFor(null)}
@@ -223,7 +228,7 @@ export function GroceryListDetailPage() {
                 const store = storeCatalog.stores.find((candidate) => candidate.id === list.store_id)
                 if (saved && store) await storeCatalog.addSavedItem(store.id, saved, input.price)
               }
-              await addItem(input.name, input.category, input.price, true, list?.store_id ?? null)
+              await addItem(input.name, input.category, input.price, false, list?.store_id ?? null, null)
               setUnknownBarcode(null)
             }
             return result
