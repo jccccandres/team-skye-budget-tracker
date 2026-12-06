@@ -43,6 +43,8 @@ DROP FUNCTION IF EXISTS public.delete_linked_transfer() CASCADE;
 DROP FUNCTION IF EXISTS public.is_grocery_list_owner(UUID) CASCADE;
 DROP FUNCTION IF EXISTS public.is_grocery_list_member(UUID) CASCADE;
 DROP FUNCTION IF EXISTS public.record_grocery_price_change() CASCADE;
+DROP FUNCTION IF EXISTS public.update_transfer(UUID, NUMERIC, NUMERIC, DATE, TEXT, TEXT, UUID, TEXT, UUID, UUID, UUID, UUID, TEXT) CASCADE;
+DROP FUNCTION IF EXISTS public.delete_transfer(UUID) CASCADE;
 
 -- 3. Types
 DROP TYPE IF EXISTS debt_type;

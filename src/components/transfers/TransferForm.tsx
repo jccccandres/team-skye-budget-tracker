@@ -10,9 +10,10 @@ import { useWallets } from '../../hooks/useWallets'
 import { useToast } from '../../hooks/useToast'
 import { todayISO } from '../../lib/format'
 import { TRANSFER_CATEGORIES, type TransferCategory } from '../../types/database'
-import type { TransferDestinationType, TransferSourceType } from '../../types/database'
+import type { Transfer, TransferDestinationType, TransferSourceType } from '../../types/database'
 
 interface TransferFormProps {
+  initial?: Transfer
   onDone: () => void
   onCancel: () => void
   /** Pre-select and lock the destination to a specific debt (used by the
@@ -26,6 +27,7 @@ interface TransferFormProps {
 }
 
 export function TransferForm({
+  initial,
   onDone,
   onCancel,
   presetDebtId,
@@ -35,27 +37,25 @@ export function TransferForm({
   const { items: goals } = useSavingsGoals()
   const { items: debts } = useDebts()
   const { items: creditCards } = useCreditCards()
-  const { createTransfer } = useTransfers()
+  const { createTransfer, updateTransfer } = useTransfers()
   const { showToast } = useToast()
 
-  const [sourceType, setSourceType] = useState<TransferSourceType>('personal')
-  const [sourceWalletId, setSourceWalletId] = useState(wallets[0]?.id ?? '')
+  const [sourceType, setSourceType] = useState<TransferSourceType>(initial?.source_type ?? 'personal')
+  const [sourceWalletId, setSourceWalletId] = useState(initial?.source_wallet_id ?? wallets[0]?.id ?? '')
 
   const [destinationType, setDestinationType] = useState<TransferDestinationType>(
-    presetCreditCardId ? 'credit_card' : presetDebtId ? 'debt' : 'wallet',
+    initial?.destination_type ?? (presetCreditCardId ? 'credit_card' : presetDebtId ? 'debt' : 'wallet'),
   )
-  const [destinationWalletId, setDestinationWalletId] = useState(wallets[0]?.id ?? '')
-  const [destinationGoalId, setDestinationGoalId] = useState(goals[0]?.id ?? '')
-  const [destinationDebtId, setDestinationDebtId] = useState(presetDebtId ?? debts[0]?.id ?? '')
-  const [destinationCreditCardId, setDestinationCreditCardId] = useState(
-    presetCreditCardId ?? creditCards[0]?.id ?? '',
-  )
-  const [category, setCategory] = useState<TransferCategory>('contribution')
+  const [destinationWalletId, setDestinationWalletId] = useState(initial?.destination_wallet_id ?? wallets[0]?.id ?? '')
+  const [destinationGoalId, setDestinationGoalId] = useState(initial?.destination_savings_goal_id ?? goals[0]?.id ?? '')
+  const [destinationDebtId, setDestinationDebtId] = useState(initial?.destination_debt_id ?? presetDebtId ?? debts[0]?.id ?? '')
+  const [destinationCreditCardId, setDestinationCreditCardId] = useState(initial?.destination_credit_card_id ?? presetCreditCardId ?? creditCards[0]?.id ?? '')
+  const [category, setCategory] = useState<TransferCategory>(initial?.category ?? 'contribution')
 
-  const [amount, setAmount] = useState('0.00')
-  const [fee, setFee] = useState('0.00')
-  const [date, setDate] = useState(todayISO())
-  const [note, setNote] = useState('')
+  const [amount, setAmount] = useState(initial ? String(initial.amount) : '0.00')
+  const [fee, setFee] = useState(initial?.fee == null ? '0.00' : String(initial.fee))
+  const [date, setDate] = useState(initial?.date ?? todayISO())
+  const [note, setNote] = useState(initial?.note ?? '')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -155,7 +155,7 @@ export function TransferForm({
     }
 
     setSubmitting(true)
-    const result = await createTransfer({
+    const transferInput = {
       amount: parsedAmount,
       fee: feeToSubmit,
       date,
@@ -168,7 +168,11 @@ export function TransferForm({
       destinationDebtId: destinationType === 'debt' ? destinationDebtId : null,
       destinationCreditCardId: destinationType === 'credit_card' ? destinationCreditCardId : null,
       category: destinationType === 'wallet' ? category : null,
-    })
+    }
+
+    const result = initial
+      ? await updateTransfer(initial.id, transferInput)
+      : await createTransfer(transferInput)
     setSubmitting(false)
 
     if (result.error) setError(result.error)
@@ -384,12 +388,12 @@ export function TransferForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           Cancel
         </button>
-        <PrimaryButton type="submit" disabled={submitting}>
-          {submitting ? 'Transferring…' : 'Transfer'}
+        <PrimaryButton type="submit" className="min-h-11 rounded-xl px-5 shadow-sm" disabled={submitting}>
+          {submitting ? (initial ? 'Updating…' : 'Transferring…') : (initial ? 'Update transfer' : 'Transfer')}
         </PrimaryButton>
       </div>
     </form>

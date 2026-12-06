@@ -24,6 +24,7 @@ import { GroceryListsPage } from './pages/GroceryLists'
 import { GroceryListDetailPage } from './pages/GroceryListDetail'
 import { SavedGroceryItemsPage } from './pages/SavedGroceryItems'
 import { GroceryStoresPage } from './pages/GroceryStores'
+import { TransfersPage } from './pages/Transfers'
 
 export default function App() {
   return (
@@ -58,6 +59,7 @@ export default function App() {
                   <Route path="/grocery/stores" element={<GroceryStoresPage />} />
                   <Route path="/grocery/:listId" element={<GroceryListDetailPage />} />
                   <Route path="/change-password" element={<ChangePasswordPage />} />
+                  <Route path="/transfers" element={<TransfersPage />} />
                 </Route>
               </Route>
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { BarChart3, FileText, DollarSign, Wallet, CreditCard, TrendingDown, PiggyBank, ShoppingCart } from 'lucide-react'
+import { BarChart3, FileText, DollarSign, Wallet, CreditCard, TrendingDown, PiggyBank, ShoppingCart, Send } from 'lucide-react'
 import { FabVisibilityToggle } from './FabVisibilityToggle'
 import { ThemeToggle } from './ThemeToggle'
 import { useAuth } from '../hooks/useAuth'
@@ -18,6 +18,7 @@ const menuNavGroups = [
     items: [
       { to: '/expenses', label: 'Expenses', icon: FileText },
       { to: '/income', label: 'Income', icon: DollarSign },
+      { to: '/transfers', label: 'Transfers', icon: Send },
     ],
   },
   {
@@ -32,6 +33,12 @@ const menuNavGroups = [
   {
     label: 'Tools',
     items: [{ to: '/grocery', label: 'Grocery lists', icon: ShoppingCart }],
+  },
+  {
+    label: 'Transfers',
+    items: [
+      { to: '/transfers', label: 'Bank transfers', icon: Send },
+    ],
   },
 ] as const
 

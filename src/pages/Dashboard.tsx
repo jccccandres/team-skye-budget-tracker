@@ -528,10 +528,11 @@ export function DashboardPage() {
           </section>
 
           <section className="mt-8">
-            <h3 className="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">
-              Transfer history
-            </h3>
-            <TransferHistory />
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Transfer history</h3>
+              <Link to="/transfers" className="text-sm font-medium text-sky-600 hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300">See more</Link>
+            </div>
+            <TransferHistory limit={10} manageActions={false} />
           </section>
         </>
       )}

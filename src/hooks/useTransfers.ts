@@ -94,7 +94,47 @@ export function useTransfers(enabled: boolean = true) {
     [user, refresh],
   )
 
-  return { items, creatorEmails, loading, error, createTransfer, refresh }
+  const updateTransfer = useCallback(
+    async (transferId: string, input: CreateTransferInput) => {
+      if (!supabase || !user) return { error: 'Not authenticated.' }
+
+      const { error: rpcError } = await supabase.rpc('update_transfer', {
+        p_transfer_id: transferId,
+        p_amount: input.amount,
+        p_fee: input.fee,
+        p_date: input.date,
+        p_note: input.note,
+        p_source_type: input.sourceType,
+        p_source_wallet_id: input.sourceWalletId,
+        p_destination_type: input.destinationType,
+        p_destination_wallet_id: input.destinationWalletId,
+        p_destination_savings_goal_id: input.destinationSavingsGoalId,
+        p_destination_debt_id: input.destinationDebtId,
+        p_destination_credit_card_id: input.destinationCreditCardId,
+        p_category: input.category,
+      })
+
+      if (rpcError) return { error: rpcError.message }
+      await refresh()
+      notifyDataChanged()
+      return { error: null }
+    },
+    [user, refresh],
+  )
+
+  const deleteTransfer = useCallback(
+    async (transferId: string) => {
+      if (!supabase || !user) return { error: 'Not authenticated.' }
+      const { error: rpcError } = await supabase.rpc('delete_transfer', { p_transfer_id: transferId })
+      if (rpcError) return { error: rpcError.message }
+      await refresh()
+      notifyDataChanged()
+      return { error: null }
+    },
+    [user, refresh],
+  )
+
+  return { items, creatorEmails, loading, error, createTransfer, updateTransfer, deleteTransfer, refresh }
 }
 
 function inDateRange(date: string, start?: string, end?: string): boolean {
