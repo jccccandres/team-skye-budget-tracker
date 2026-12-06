@@ -119,11 +119,11 @@ export function GroceryListDetailPage() {
         </div>
       )}
 
-      <div className="mb-4 flex items-start gap-2 sm:gap-3">
-        <div className="min-w-0 flex-1">
-          <AddItemForm onSubmit={addItem} />
+      <div className="mb-3">
+        <div className="mb-3 flex justify-end">
+          <BarcodeScanButton onClick={() => setScannerOpen(true)} />
         </div>
-        <BarcodeScanButton onClick={() => setScannerOpen(true)} />
+        <AddItemForm onSubmit={addItem} />
       </div>
 
       {itemsLoading && items.length === 0 ? (
@@ -143,14 +143,14 @@ export function GroceryListDetailPage() {
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   {label} ({sectionItems.length})
                 </h3>
-                <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+                <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                   {sectionItems.map((item) => (
-                    <li key={item.id} className="flex items-center gap-3 px-4 py-3">
+                    <li key={item.id} className="flex items-center gap-3 px-3 py-3.5 transition-colors hover:bg-slate-50/70 sm:px-4 dark:hover:bg-slate-800/40">
                       <input
                         type="checkbox"
                         checked={item.checked}
                         onChange={() => handleToggle(item)}
-                        className="h-5 w-5 shrink-0 rounded border-slate-300 text-slate-900 focus:ring-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                        className="h-6 w-6 shrink-0 cursor-pointer rounded-md border-slate-300 text-slate-900 focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:focus:ring-offset-slate-900"
                         aria-label={`Mark ${item.name} as ${item.checked ? 'unchecked' : 'checked'}`}
                       />
                       <span className="min-w-0 flex-1">
@@ -189,7 +189,7 @@ export function GroceryListDetailPage() {
                       <button
                         type="button"
                         onClick={() => void handleRemove(item)}
-                        className="min-h-10 shrink-0 rounded-lg px-2 text-xs font-medium text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                        className="min-h-10 shrink-0 rounded-xl border border-transparent px-3 text-xs font-semibold text-slate-400 transition hover:border-red-100 hover:bg-red-50 hover:text-red-600 active:scale-95 dark:text-slate-500 dark:hover:border-red-950/50 dark:hover:bg-red-950/30 dark:hover:text-red-400"
                       >
                         Remove
                       </button>

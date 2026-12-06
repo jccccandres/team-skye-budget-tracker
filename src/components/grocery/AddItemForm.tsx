@@ -37,20 +37,24 @@ export function AddItemForm({ onSubmit }: AddItemFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-2">
-      <div className="flex gap-2">
+      <div className="flex gap-2 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900">
         <TextInput
           id="grocery-item-name"
           type="text"
           placeholder="Add an item…"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="mt-0 min-h-11 rounded-xl"
+          className="mt-0 min-h-11 rounded-xl border-0 bg-slate-50 px-3 shadow-none focus:ring-2 dark:bg-slate-950/60"
         />
-        <PrimaryButton type="submit" className="min-h-11 rounded-xl px-5" disabled={submitting || !name.trim()}>
+        <PrimaryButton
+          type="submit"
+          className="min-h-11 min-w-20 shrink-0 rounded-xl px-5 shadow-sm transition active:scale-95 disabled:bg-slate-100 disabled:text-slate-400 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+          disabled={submitting || !name.trim()}
+        >
           Add
         </PrimaryButton>
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2 pt-1">
         {categories.map((c) => (
           <button
             key={c.value}
