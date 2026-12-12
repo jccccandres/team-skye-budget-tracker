@@ -35,6 +35,7 @@ export function GroceryListDetailPage() {
     total,
     checkedCount,
     addItem,
+    updateItem,
     setChecked,
     removeItem,
   } = useGroceryItems(listId ?? null)
@@ -44,6 +45,8 @@ export function GroceryListDetailPage() {
   const [scannerOpen, setScannerOpen] = useState(false)
   const [unknownBarcode, setUnknownBarcode] = useState<string | null>(null)
   const [knownBarcodeItem, setKnownBarcodeItem] = useState<GrocerySavedItem | null>(null)
+  const [barcodeTargetItem, setBarcodeTargetItem] = useState<GroceryItem | null>(null)
+  const [linkUnknownBarcode, setLinkUnknownBarcode] = useState<{ item: GroceryItem; barcode: string } | null>(null)
 
   const list = lists.find((l) => l.id === listId)
 
@@ -72,7 +75,11 @@ export function GroceryListDetailPage() {
         const store = list?.store_id ? storeCatalog.stores.find((candidate) => candidate.id === list.store_id) : undefined
         const storeItem = store?.items.find((candidate) => candidate.saved_item_id === saved.id)
         setKnownBarcodeItem(storeItem ? { ...saved, price: storeItem.price } : saved)
-      } else setUnknownBarcode(barcode)
+      } else if (barcodeTargetItem) {
+        setLinkUnknownBarcode({ item: barcodeTargetItem, barcode })
+      } else {
+        setUnknownBarcode(barcode)
+      }
     } catch (lookupError) {
       window.alert(lookupError instanceof Error ? lookupError.message : 'Could not look up barcode.')
     }
@@ -88,9 +95,34 @@ export function GroceryListDetailPage() {
       : await savedCatalog.updatePriceFromScan(saved, price)
 
     if (!result.error) {
-      await addItem(saved.name, saved.category, price, false, list?.store_id ?? null, knownBarcodeItem?.price ?? saved.price)
+      if (barcodeTargetItem) {
+        await updateItem(barcodeTargetItem.id, {
+          name: saved.name,
+          category: saved.category,
+          price,
+          previous_price: barcodeTargetItem.unit_price ?? barcodeTargetItem.price ?? saved.price,
+          quantity: barcodeTargetItem.quantity ?? 1,
+          unit_price: price,
+        })
+      } else {
+        await addItem(saved.name, saved.category, price, false, list?.store_id ?? null, knownBarcodeItem?.price ?? saved.price)
+      }
       setKnownBarcodeItem(null)
+      setBarcodeTargetItem(null)
     } else window.alert(result.error)
+  }
+
+  async function handleSuggestedAdd(name: string, category: GroceryItemCategory, suggestion?: GrocerySavedItem) {
+    const saved = suggestion ?? await savedCatalog.findByName(name)
+    if (!saved) return addItem(name, category)
+
+    const store = list?.store_id
+      ? storeCatalog.stores.find((candidate) => candidate.id === list.store_id)
+      : undefined
+    const storeItem = store?.items.find((candidate) => candidate.saved_item_id === saved.id)
+    const price = storeItem?.price ?? saved.price
+
+    return addItem(saved.name, saved.category, price, false, list?.store_id ?? null, price)
   }
 
   return (
@@ -123,7 +155,18 @@ export function GroceryListDetailPage() {
         <div className="mb-3 flex justify-end">
           <BarcodeScanButton onClick={() => setScannerOpen(true)} />
         </div>
-        <AddItemForm onSubmit={addItem} />
+        <AddItemForm
+          onSubmit={handleSuggestedAdd}
+          suggestions={
+            list?.store_id
+              ? (() => {
+                  const selectedStore = storeCatalog.stores.find((store) => store.id === list.store_id)
+                  const linkedIds = new Set(selectedStore?.items.map((storeItem) => storeItem.saved_item_id) ?? [])
+                  return savedCatalog.items.filter((saved) => linkedIds.has(saved.id))
+                })()
+              : savedCatalog.items
+          }
+        />
       </div>
 
       {itemsLoading && items.length === 0 ? (
@@ -186,13 +229,25 @@ export function GroceryListDetailPage() {
                           )}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => void handleRemove(item)}
-                        className="min-h-10 shrink-0 rounded-xl border border-transparent px-3 text-xs font-semibold text-slate-400 transition hover:border-red-100 hover:bg-red-50 hover:text-red-600 active:scale-95 dark:text-slate-500 dark:hover:border-red-950/50 dark:hover:bg-red-950/30 dark:hover:text-red-400"
-                      >
-                        Remove
-                      </button>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBarcodeTargetItem(item)
+                            setScannerOpen(true)
+                          }}
+                          className="min-h-10 shrink-0 rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                        >
+                          Scan
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleRemove(item)}
+                          className="min-h-10 shrink-0 rounded-xl border border-transparent px-3 text-xs font-semibold text-slate-400 transition hover:border-red-100 hover:bg-red-50 hover:text-red-600 active:scale-95 dark:text-slate-500 dark:hover:border-red-950/50 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -235,7 +290,10 @@ export function GroceryListDetailPage() {
       {scannerOpen && (
         <BarcodeScannerModal
           onBarcode={(barcode) => void handleBarcode(barcode)}
-          onCancel={() => setScannerOpen(false)}
+          onCancel={() => {
+            setScannerOpen(false)
+            setBarcodeTargetItem(null)
+          }}
         />
       )}
 
@@ -263,7 +321,44 @@ export function GroceryListDetailPage() {
         <BarcodePriceModal
           item={knownBarcodeItem}
           onConfirm={(price) => void addScannedItem(knownBarcodeItem, price)}
-          onCancel={() => setKnownBarcodeItem(null)}
+          onCancel={() => {
+            setKnownBarcodeItem(null)
+            setBarcodeTargetItem(null)
+          }}
+        />
+      )}
+
+      {linkUnknownBarcode && (
+        <UnknownBarcodeModal
+          barcode={linkUnknownBarcode.barcode}
+          initialName={linkUnknownBarcode.item.name}
+          initialPrice={linkUnknownBarcode.item.unit_price ?? linkUnknownBarcode.item.price}
+          initialCategory={linkUnknownBarcode.item.category}
+          onSave={async (input) => {
+            const result = await savedCatalog.createSaved({ barcode: linkUnknownBarcode.barcode, ...input })
+            if (!result.error) {
+              const saved = await savedCatalog.findByBarcode(linkUnknownBarcode.barcode)
+              const store = list?.store_id
+                ? storeCatalog.stores.find((candidate) => candidate.id === list.store_id)
+                : undefined
+              if (saved && store) await storeCatalog.addSavedItem(store.id, saved, input.price)
+              await updateItem(linkUnknownBarcode.item.id, {
+                name: input.name,
+                category: input.category,
+                price: input.price,
+                previous_price: linkUnknownBarcode.item.unit_price ?? linkUnknownBarcode.item.price ?? input.price,
+                quantity: linkUnknownBarcode.item.quantity ?? 1,
+                unit_price: input.price,
+              })
+              setLinkUnknownBarcode(null)
+              setBarcodeTargetItem(null)
+            }
+            return result
+          }}
+          onCancel={() => {
+            setLinkUnknownBarcode(null)
+            setBarcodeTargetItem(null)
+          }}
         />
       )}
     </div>

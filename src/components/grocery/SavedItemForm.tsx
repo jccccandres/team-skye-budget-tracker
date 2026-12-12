@@ -14,14 +14,17 @@ const categories: { value: GroceryItemCategory; label: string }[] = [
 interface Props {
   barcode?: string
   initial?: GrocerySavedItem
+  initialName?: string
+  initialPrice?: number | null
+  initialCategory?: GroceryItemCategory
   onSubmit: (input: { name: string; price: number; category: GroceryItemCategory }) => Promise<{ error: string | null }>
   onCancel: () => void
 }
 
-export function SavedItemForm({ barcode, initial, onSubmit, onCancel }: Props) {
-  const [name, setName] = useState(initial?.name ?? '')
-  const [price, setPrice] = useState(initial ? String(initial.price) : '')
-  const [category, setCategory] = useState<GroceryItemCategory>(initial?.category ?? 'pantry_snacks')
+export function SavedItemForm({ barcode, initial, initialName, initialPrice, initialCategory, onSubmit, onCancel }: Props) {
+  const [name, setName] = useState(initial?.name ?? initialName ?? '')
+  const [price, setPrice] = useState(initial ? String(initial.price) : initialPrice == null ? '' : String(initialPrice))
+  const [category, setCategory] = useState<GroceryItemCategory>(initial?.category ?? initialCategory ?? 'pantry_snacks')
   const [error, setError] = useState<string | null>(null)
 
   async function submit(event: FormEvent) {
