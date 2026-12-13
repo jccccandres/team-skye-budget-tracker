@@ -45,10 +45,17 @@ export function AddItemForm({ onSubmit, suggestions = [] }: AddItemFormProps) {
     ? suggestions.filter((item) => item.name.toLowerCase().includes(normalizedName)).slice(0, 8)
     : suggestions.slice(0, 8)
 
-  function selectSuggestion(item: GrocerySavedItem) {
-    setName(item.name)
-    setCategory(item.category)
-    setSelectedSuggestion(item)
+  async function selectSuggestion(item: GrocerySavedItem) {
+    setSubmitting(true)
+    setError(null)
+    const result = await onSubmit(item.name, item.category, item)
+    if (result.error) setError(result.error)
+    else {
+      setName('')
+      setCategory(item.category)
+      setSelectedSuggestion(null)
+    }
+    setSubmitting(false)
   }
 
   return (
@@ -102,7 +109,8 @@ export function AddItemForm({ onSubmit, suggestions = [] }: AddItemFormProps) {
             <button
               key={item.id}
               type="button"
-              onClick={() => selectSuggestion(item)}
+              onClick={() => void selectSuggestion(item)}
+              disabled={submitting}
               className="flex min-h-10 items-center justify-between rounded-xl border border-slate-200 bg-white px-3 text-left text-sm shadow-sm transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800"
             >
               <span className="truncate font-medium">{item.name}</span>
