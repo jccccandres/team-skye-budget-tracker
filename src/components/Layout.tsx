@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { LayoutDashboard, BarChart3, FileText, DollarSign, Send, Wallet, CreditCard, TrendingDown, PiggyBank, ShoppingCart } from 'lucide-react'
+import { LayoutDashboard, BarChart3, FileText, DollarSign, Send, Wallet, CreditCard, TrendingDown, PiggyBank, ShoppingCart, Store, PackageSearch } from 'lucide-react'
 import { InviteBanner } from './wallets/InviteBanner'
 import { MobileHeader } from './MobileHeader'
 import { MobileNav } from './MobileNav'
@@ -41,7 +41,11 @@ const navGroups = [
   },
   {
     label: 'Tools',
-    items: [{ to: '/grocery', label: 'Grocery lists', icon: ShoppingCart }],
+    items: [
+      { to: '/grocery', label: 'Grocery lists', icon: ShoppingCart },
+      { to: '/grocery-stores', label: 'Stores', icon: Store },
+      { to: '/saved-grocery-items', label: 'Saved items', icon: PackageSearch },
+    ],
   },
 ] as const
 

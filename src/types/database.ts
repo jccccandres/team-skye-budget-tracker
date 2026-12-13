@@ -330,7 +330,7 @@ export const INCOME_FREQUENCIES = [
 
 export interface GrocerySavedItem {
   id: string
-  user_id: string
+  user_id: string | null
   barcode: string
   name: string
   price: number
@@ -342,7 +342,7 @@ export interface GrocerySavedItem {
 export interface GroceryPriceHistory {
   id: string
   saved_item_id: string
-  user_id: string
+  user_id: string | null
   old_price: number | null
   new_price: number
   source: 'manual' | 'scan'
@@ -351,7 +351,7 @@ export interface GroceryPriceHistory {
 
 export interface GroceryStore {
   id: string
-  user_id: string
+  user_id: string | null
   name: string
   address: string | null
   created_at: string
@@ -362,7 +362,7 @@ export interface GroceryStoreItem {
   id: string
   store_id: string
   saved_item_id: string
-  user_id: string
+  user_id: string | null
   price: number
   barcode: string | null
   created_at: string

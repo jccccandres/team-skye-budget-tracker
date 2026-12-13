@@ -167,12 +167,11 @@ CREATE TABLE balance_verifications (
 
 CREATE TABLE grocery_stores (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  user_id UUID REFERENCES auth.users (id) ON DELETE SET NULL,
   name TEXT NOT NULL,
   address TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (user_id, name)
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE grocery_lists (
@@ -217,21 +216,20 @@ CREATE TABLE grocery_items (
 
 CREATE TABLE grocery_saved_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  user_id UUID REFERENCES auth.users (id) ON DELETE SET NULL,
   barcode TEXT NOT NULL,
   name TEXT NOT NULL,
   price NUMERIC(12, 2) NOT NULL CHECK (price >= 0),
   category TEXT NOT NULL DEFAULT 'pantry_snacks'
     CHECK (category IN ('meat_frozen', 'fruits_veggies', 'pantry_snacks', 'household_cleaning')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (user_id, barcode)
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE grocery_price_history (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   saved_item_id UUID NOT NULL REFERENCES grocery_saved_items (id) ON DELETE CASCADE,
-  user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  user_id UUID REFERENCES auth.users (id) ON DELETE SET NULL,
   store_id UUID REFERENCES grocery_stores (id) ON DELETE SET NULL,
   old_price NUMERIC(12, 2),
   new_price NUMERIC(12, 2) NOT NULL CHECK (new_price >= 0),
@@ -243,13 +241,11 @@ CREATE TABLE grocery_store_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   store_id UUID NOT NULL REFERENCES grocery_stores (id) ON DELETE CASCADE,
   saved_item_id UUID NOT NULL REFERENCES grocery_saved_items (id) ON DELETE CASCADE,
-  user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  user_id UUID REFERENCES auth.users (id) ON DELETE SET NULL,
   price NUMERIC(12, 2) NOT NULL CHECK (price >= 0),
   barcode TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (store_id, saved_item_id),
-  UNIQUE (store_id, barcode)
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- A record of money moved between Personal, a Wallet, a Savings goal, a
@@ -287,7 +283,7 @@ CREATE TABLE transfers (
     (destination_type = 'wallet' AND destination_wallet_id IS NOT NULL AND destination_savings_goal_id IS NULL AND destination_debt_id IS NULL AND destination_credit_card_id IS NULL)
     OR (destination_type = 'savings_goal' AND destination_savings_goal_id IS NOT NULL AND destination_wallet_id IS NULL AND destination_debt_id IS NULL AND destination_credit_card_id IS NULL)
     OR (destination_type = 'debt' AND destination_debt_id IS NOT NULL AND destination_wallet_id IS NULL AND destination_savings_goal_id IS NULL AND destination_credit_card_id IS NULL)
-    OR (destination_type = 'credit_card' AND destination_credit_card_id IS NOT NULL AND destination_wallet_id IS NULL AND destination_savings_goal_id IS NULL AND destination_debt_id IS NULL)
+    OR (destination_type = 'credit_card' AND destination_credit_card_id IS NOT NULL AND destination_wallet_id IS NULL AND destination_savings_goal_id IS NOT NULL AND destination_debt_id IS NULL)
   )
 );
 
@@ -1029,25 +1025,25 @@ CREATE POLICY "Inviter can cancel grocery invite"
   ON grocery_list_invites FOR DELETE
   USING (invited_by = auth.uid());
 
-CREATE POLICY "Users can manage their grocery stores"
-  ON grocery_stores FOR ALL
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Authenticated users can manage grocery stores"
+  ON grocery_stores FOR ALL TO authenticated
+  USING (true)
+  WITH CHECK (true);
 
-CREATE POLICY "Users can manage their grocery saved items"
-  ON grocery_saved_items FOR ALL
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Authenticated users can manage grocery saved items"
+  ON grocery_saved_items FOR ALL TO authenticated
+  USING (true)
+  WITH CHECK (true);
 
-CREATE POLICY "Users can manage their grocery price history"
-  ON grocery_price_history FOR ALL
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Authenticated users can manage grocery price history"
+  ON grocery_price_history FOR ALL TO authenticated
+  USING (true)
+  WITH CHECK (true);
 
-CREATE POLICY "Users can manage their grocery store items"
-  ON grocery_store_items FOR ALL
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Authenticated users can manage grocery store items"
+  ON grocery_store_items FOR ALL TO authenticated
+  USING (true)
+  WITH CHECK (true);
 
 -- ---------------------------------------------------------------------------
 -- Aggregate income/expense/transfer totals server-side (SUM), instead of

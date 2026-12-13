@@ -55,8 +55,8 @@ export default function App() {
                   <Route path="/reports/income" element={<IncomeReportsPage />} />
                   <Route path="/wallets" element={<WalletsPage />} />
                   <Route path="/grocery" element={<GroceryListsPage />} />
-                  <Route path="/grocery/saved-items" element={<SavedGroceryItemsPage />} />
-                  <Route path="/grocery/stores" element={<GroceryStoresPage />} />
+                  <Route path="/saved-grocery-items" element={<SavedGroceryItemsPage />} />
+                  <Route path="/grocery-stores" element={<GroceryStoresPage />} />
                   <Route path="/grocery/:listId" element={<GroceryListDetailPage />} />
                   <Route path="/change-password" element={<ChangePasswordPage />} />
                   <Route path="/transfers" element={<TransfersPage />} />

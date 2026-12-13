@@ -54,18 +54,6 @@ export function GroceryListsPage() {
         }
         action={
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Link
-              to="/grocery/saved-items"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              Saved items
-            </Link>
-            <Link
-              to="/grocery/stores"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              Stores
-            </Link>
             <PrimaryButton
               className="col-span-2 min-h-11 rounded-xl shadow-sm sm:col-span-1"
               onClick={() => {

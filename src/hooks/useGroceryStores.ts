@@ -17,8 +17,8 @@ export function useGroceryStores() {
     if (!user || !supabase) { setLoading(false); return }
     setLoading(true)
     const [storesResult, itemsResult] = await Promise.all([
-      supabase.from('grocery_stores').select('*').eq('user_id', user.id).order('name'),
-      supabase.from('grocery_store_items').select('*').eq('user_id', user.id).order('created_at'),
+      supabase.from('grocery_stores').select('*').order('name'),
+      supabase.from('grocery_store_items').select('*').order('created_at'),
     ])
     if (storesResult.error) setError(storesResult.error.message)
     else {
@@ -34,7 +34,7 @@ export function useGroceryStores() {
 
   const create = useCallback(async (name: string, address: string | null = null) => {
     if (!user || !supabase) return { error: 'Not authenticated.' }
-    const row = { id: crypto.randomUUID(), user_id: user.id, name: name.trim(), address: address?.trim() || null }
+    const row = { id: crypto.randomUUID(), name: name.trim(), address: address?.trim() || null }
     const { error: saveError } = await supabase.from('grocery_stores').upsert(row)
     if (saveError) return { error: saveError.message }
     await refresh()
@@ -59,7 +59,7 @@ export function useGroceryStores() {
 
   const addSavedItem = useCallback(async (storeId: string, savedItem: GrocerySavedItem, price: number, barcode: string | null = null) => {
     if (!user || !supabase) return { error: 'Not authenticated.' }
-    const row = { id: crypto.randomUUID(), store_id: storeId, saved_item_id: savedItem.id, user_id: user.id, price, barcode: barcode || savedItem.barcode }
+    const row = { id: crypto.randomUUID(), store_id: storeId, saved_item_id: savedItem.id, price, barcode: barcode || savedItem.barcode }
     const { error: saveError } = await supabase.from('grocery_store_items').upsert(row, { onConflict: 'store_id,saved_item_id' })
     if (saveError) return { error: saveError.message }
     await refresh()

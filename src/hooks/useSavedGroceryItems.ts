@@ -19,8 +19,8 @@ export function useSavedGroceryItems() {
     }
     setLoading(true)
     const [itemsResult, historyResult] = await Promise.all([
-      supabase.from('grocery_saved_items').select('*').eq('user_id', user.id).order('name'),
-      supabase.from('grocery_price_history').select('*').eq('user_id', user.id).order('changed_at', { ascending: false }).limit(250),
+      supabase.from('grocery_saved_items').select('*').order('name'),
+      supabase.from('grocery_price_history').select('*').order('changed_at', { ascending: false }).limit(250),
     ])
     if (itemsResult.error) setError(itemsResult.error.message)
     else {
@@ -37,7 +37,7 @@ export function useSavedGroceryItems() {
   const findByBarcode = useCallback(async (barcode: string) => {
     if (!user || !supabase) return null
     const { data, error: lookupError } = await supabase
-      .from('grocery_saved_items').select('*').eq('user_id', user.id).eq('barcode', barcode).maybeSingle()
+      .from('grocery_saved_items').select('*').eq('barcode', barcode).maybeSingle()
     if (lookupError) throw new Error(lookupError.message)
     return data as GrocerySavedItem | null
   }, [user])
@@ -45,23 +45,47 @@ export function useSavedGroceryItems() {
   const findByName = useCallback(async (name: string) => {
     if (!user || !supabase) return null
     const { data, error: lookupError } = await supabase
-      .from('grocery_saved_items').select('*').eq('user_id', user.id).ilike('name', name).maybeSingle()
+      .from('grocery_saved_items').select('*').ilike('name', name).maybeSingle()
     if (lookupError) throw new Error(lookupError.message)
     return data as GrocerySavedItem | null
   }, [user])
 
   const createSaved = useCallback(async (input: { barcode: string; name: string; price: number; category: GroceryItemCategory }) => {
     if (!user || !supabase) return { error: 'Not authenticated.' }
-    const row = {
-      id: crypto.randomUUID(), user_id: user.id, barcode: input.barcode, name: input.name,
-      price: input.price, category: input.category,
+
+    const existingResult = await supabase
+      .from('grocery_saved_items').select('*').eq('barcode', input.barcode).maybeSingle()
+    if (existingResult.error) return { error: existingResult.error.message }
+
+    let rowId: string
+    if (existingResult.data) {
+      rowId = (existingResult.data as GrocerySavedItem).id
+      const existing = existingResult.data as GrocerySavedItem
+      const { error: updateError } = await supabase
+        .from('grocery_saved_items')
+        .update({ name: input.name, price: input.price, category: input.category })
+        .eq('id', rowId)
+      if (updateError) return { error: updateError.message }
+      if (existing.price !== input.price) {
+        await supabase.from('grocery_price_history').insert({
+          id: crypto.randomUUID(), saved_item_id: rowId,
+          old_price: existing.price, new_price: input.price, source: 'scan',
+        })
+      }
+    } else {
+      rowId = crypto.randomUUID()
+      const row = {
+        id: rowId, barcode: input.barcode, name: input.name,
+        price: input.price, category: input.category,
+      }
+      const { error: saveError } = await supabase.from('grocery_saved_items').insert(row)
+      if (saveError) return { error: saveError.message }
+      await supabase.from('grocery_price_history').insert({
+        id: crypto.randomUUID(), saved_item_id: rowId,
+        old_price: null, new_price: input.price, source: 'scan',
+      })
     }
-    const { error: saveError } = await supabase.from('grocery_saved_items').upsert(row, { onConflict: 'user_id,barcode' })
-    if (saveError) return { error: saveError.message }
-    await supabase.from('grocery_price_history').insert({
-      id: crypto.randomUUID(), saved_item_id: row.id, user_id: user.id,
-      old_price: null, new_price: input.price, source: 'scan',
-    })
+
     await refresh()
     return { error: null }
   }, [user, refresh])
@@ -74,7 +98,7 @@ export function useSavedGroceryItems() {
     if (saveError) return { error: saveError.message }
     if (existing.price !== input.price) {
       await supabase.from('grocery_price_history').insert({
-        id: crypto.randomUUID(), saved_item_id: id, user_id: user.id,
+        id: crypto.randomUUID(), saved_item_id: id,
         old_price: existing.price, new_price: input.price, source: 'manual',
       })
     }
@@ -88,7 +112,7 @@ export function useSavedGroceryItems() {
       const { error: saveError } = await supabase.from('grocery_saved_items').update({ price }).eq('id', item.id)
       if (saveError) return { error: saveError.message }
       await supabase.from('grocery_price_history').insert({
-        id: crypto.randomUUID(), saved_item_id: item.id, user_id: user.id,
+        id: crypto.randomUUID(), saved_item_id: item.id,
         old_price: item.price, new_price: price, source: 'scan',
       })
       await refresh()
