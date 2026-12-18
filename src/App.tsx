@@ -24,6 +24,7 @@ import { GroceryListDetailPage } from './pages/GroceryListDetail'
 import { SavedGroceryItemsPage } from './pages/SavedGroceryItems'
 import { GroceryStoresPage } from './pages/GroceryStores'
 import { TransfersPage } from './pages/Transfers'
+import { BudgetsPage } from './pages/Budgets'
 
 export default function App() {
   return (
@@ -53,6 +54,7 @@ export default function App() {
                   <Route path="/reports/expenses" element={<ReportsPage />} />
                   <Route path="/reports/income" element={<IncomeReportsPage />} />
                   <Route path="/wallets" element={<WalletsPage />} />
+                  <Route path="/budgets" element={<BudgetsPage />} />
                   <Route path="/grocery" element={<GroceryListsPage />} />
                   <Route path="/saved-grocery-items" element={<SavedGroceryItemsPage />} />
                   <Route path="/grocery-stores" element={<GroceryStoresPage />} />

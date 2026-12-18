@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS grocery_list_invites CASCADE;
 DROP TABLE IF EXISTS grocery_list_members CASCADE;
 DROP TABLE IF EXISTS grocery_lists CASCADE;
 DROP TABLE IF EXISTS balance_verifications CASCADE;
+DROP TABLE IF EXISTS budgets CASCADE;
 DROP TABLE IF EXISTS savings_transaction_migration_archive CASCADE;
 DROP TABLE IF EXISTS savings_goal_migration_archive CASCADE;
 DROP TABLE IF EXISTS recurring_transfers CASCADE;
@@ -30,6 +31,10 @@ DROP TABLE IF EXISTS credit_cards CASCADE;
 DROP TABLE IF EXISTS wallets CASCADE;
 
 -- 2. Functions (safe now that dependent policies are gone)
+DROP FUNCTION IF EXISTS public.get_budget_progress(DATE, DATE) CASCADE;
+DROP FUNCTION IF EXISTS public.validate_budget() CASCADE;
+DROP FUNCTION IF EXISTS public.get_budget_expense_totals(TEXT, UUID, DATE, DATE) CASCADE;
+DROP FUNCTION IF EXISTS public.guard_budget_update() CASCADE;
 DROP FUNCTION IF EXISTS public.create_transfer(NUMERIC, DATE, TEXT, TEXT, UUID, TEXT, UUID, UUID) CASCADE;
 DROP FUNCTION IF EXISTS public.create_transfer(NUMERIC, DATE, TEXT, TEXT, UUID, TEXT, UUID, UUID, NUMERIC) CASCADE;
 DROP FUNCTION IF EXISTS public.create_transfer(NUMERIC, DATE, TEXT, TEXT, UUID, TEXT, UUID, UUID, UUID, NUMERIC) CASCADE;

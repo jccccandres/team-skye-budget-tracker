@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { LayoutDashboard, BarChart3, FileText, DollarSign, Send, Wallet, CreditCard, TrendingDown, ShoppingCart, Store, PackageSearch } from 'lucide-react'
+import { LayoutDashboard, BarChart3, FileText, DollarSign, Send, Wallet, CreditCard, TrendingDown, ShoppingCart, Store, PackageSearch, ChartNoAxesCombined } from 'lucide-react'
 import { InviteBanner } from './wallets/InviteBanner'
 import { MobileHeader } from './MobileHeader'
 import { MobileNav } from './MobileNav'
@@ -28,6 +28,7 @@ const navGroups = [
       { to: '/expenses', label: 'Expenses', icon: FileText },
       { to: '/income', label: 'Income', icon: DollarSign },
       { to: '/transactions', label: 'Transactions', icon: Send },
+      { to: '/budgets', label: 'Budgets', icon: ChartNoAxesCombined },
     ],
   },
   {

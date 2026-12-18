@@ -19,6 +19,7 @@ export type TransferCategory =
   | 'savings'
   | 'other'
 export type ExpensePaymentSource = 'wallet' | 'credit_card'
+export type BudgetKind = 'income_target' | 'spending_limit'
 
 export interface Expense {
   id: string
@@ -198,6 +199,19 @@ export interface CreditCard {
   created_at: string
 }
 
+export interface Budget {
+  id: string
+  user_id: string
+  kind: BudgetKind
+  title: string | null
+  wallet_ids: string[]
+  include_personal: boolean
+  categories: string[]
+  amount: number
+  created_at: string
+  updated_at: string
+}
+
 export type ExpenseInsert = Pick<
   Expense,
   'amount' | 'category' | 'description' | 'date' | 'payment_source' | 'credit_card_id'
@@ -215,6 +229,10 @@ export type DebtUpdate = DebtInsert
 
 export type CreditCardInsert = Pick<CreditCard, 'name' | 'limit_amount' | 'cutoff_day' | 'due_day'>
 export type CreditCardUpdate = CreditCardInsert
+
+export type BudgetInput = Pick<Budget, 'kind' | 'title' | 'wallet_ids' | 'include_personal' | 'categories' | 'amount'>
+export type BudgetInsert = BudgetInput
+export type BudgetUpdate = BudgetInput
 
 export type WalletInsert = Pick<Wallet, 'name'>
 
