@@ -5,7 +5,7 @@ import { useAuth } from './useAuth'
 import { useWalletPeriodFinancials } from './useWalletPeriodFinancials'
 
 export type CombinedTransaction =
-  | { type: 'income'; id: string; date: string; createdAt: string; amount: number; label: string }
+  | { type: 'income'; id: string; date: string; createdAt: string; amount: number; label: string; savingsMigrationNote: string | null }
   | {
       type: 'expense'
       id: string
@@ -25,6 +25,7 @@ export type CombinedTransaction =
       fee: number | null
       direction: 'in' | 'out'
       transfer: Transfer
+      savingsMigrationNote: string | null
     }
 
 interface TransactionsData {
@@ -86,6 +87,9 @@ export function useTransactionsData(walletId: string | null) {
     // Transfer row, so showing both would double-list the same money
     // movement. (They're still included in monthIncome/monthExpenses,
     // matching the dashboard's totals.)
+    const incomeByTransfer = new Map(
+      financials.incomeRows.filter((row) => row.transfer_id).map((row) => [row.transfer_id, row]),
+    )
     const transactions: CombinedTransaction[] = [
       ...financials.incomeRows
         .filter((r) => !r.transfer_id)
@@ -96,6 +100,7 @@ export function useTransactionsData(walletId: string | null) {
           createdAt: r.created_at,
           amount: Number(r.amount),
           label: r.source,
+          savingsMigrationNote: r.savings_migration_note ?? null,
         })),
       ...financials.expenseRows
         .filter((r) => !r.transfer_id)
@@ -123,6 +128,7 @@ export function useTransactionsData(walletId: string | null) {
           fee: t.fee ? Number(t.fee) : null,
           direction,
           transfer: t,
+          savingsMigrationNote: direction === 'in' ? incomeByTransfer.get(t.id)?.savings_migration_note ?? null : null,
         }
       }),
     ].sort((a, b) =>

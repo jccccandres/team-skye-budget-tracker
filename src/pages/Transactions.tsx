@@ -12,7 +12,6 @@ import { WalletSwitcher } from '../components/wallets/WalletSwitcher'
 import { useBalanceVerifications } from '../hooks/useBalanceVerifications'
 import { useCreditCards } from '../hooks/useCreditCards'
 import { useDebts } from '../hooks/useDebts'
-import { useSavingsGoals } from '../hooks/useSavings'
 import { useToast } from '../hooks/useToast'
 import { type CombinedTransaction, useTransactionsData } from '../hooks/useTransactionsData'
 import { useWallets } from '../hooks/useWallets'
@@ -43,7 +42,6 @@ interface TransactionActionContext {
 
 export function TransactionsPage() {
   const { wallets } = useWallets()
-  const { items: goals } = useSavingsGoals()
   const { items: debts } = useDebts()
   const { items: creditCards } = useCreditCards()
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null)
@@ -54,7 +52,6 @@ export function TransactionsPage() {
   const [verifyScope, setVerifyScope] = useState<QuickAddScope>({
     scopeType: 'personal',
     walletId: null,
-    savingsGoalId: null,
   })
 
   const { data, loading, error } = useTransactionsData(activeWalletId)
@@ -64,15 +61,13 @@ export function TransactionsPage() {
   const activeScope = {
     scopeType: (activeWalletId ? 'wallet' : 'personal') as 'wallet' | 'personal',
     walletId: activeWalletId,
-    savingsGoalId: null,
   }
 
   const latestVerification = latestForScope(activeScope)
 
   async function handleVerify(input: {
-    scopeType: 'personal' | 'wallet' | 'savings_goal'
+    scopeType: 'personal' | 'wallet'
     walletId: string | null
-    savingsGoalId: string | null
     actualAmount: number
     date: string
     note: string | null
@@ -101,7 +96,7 @@ export function TransactionsPage() {
   function rowLabel(txn: CombinedTransaction): string {
     if (txn.type !== 'transfer') return txn.label
     const sourceLabel = transferSourceLabel(txn.transfer, wallets)
-    const destinationLabel = transferDestinationLabel(txn.transfer, wallets, goals, debts, creditCards)
+    const destinationLabel = transferDestinationLabel(txn.transfer, wallets, debts, creditCards)
     return `${sourceLabel} → ${destinationLabel}`
   }
 
@@ -155,7 +150,6 @@ export function TransactionsPage() {
   const currentScope: QuickAddScope = {
     scopeType: activeWalletId ? 'wallet' : 'personal',
     walletId: activeWalletId,
-    savingsGoalId: null,
   }
 
   const transactionContext: TransactionActionContext = {
@@ -260,6 +254,17 @@ export function TransactionsPage() {
                             : ''}
                           {paymentSource ? ` · ${paymentSource}` : ''}
                         </p>
+                        {txn.type === 'transfer' && txn.transfer.note && (
+                          <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-500 dark:text-slate-400">
+                            Transfer note: {txn.transfer.note}
+                          </p>
+                        )}
+                        {txn.type !== 'expense' && txn.savingsMigrationNote &&
+                          (txn.type !== 'transfer' || txn.savingsMigrationNote !== txn.transfer.note) && (
+                            <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-500 dark:text-slate-400">
+                              Savings deposit note: {txn.savingsMigrationNote}
+                            </p>
+                          )}
                       </div>
                       <span className={`shrink-0 text-sm font-medium ${amount.className}`}>{amount.text}</span>
                     </li>
@@ -290,7 +295,6 @@ export function TransactionsPage() {
       {showVerifyModal && (
         <VerifyBalanceModal
           wallets={wallets}
-          savingsGoals={goals}
           defaultScope={activeScope}
           onClose={() => setShowVerifyModal(false)}
           onVerify={handleVerify}

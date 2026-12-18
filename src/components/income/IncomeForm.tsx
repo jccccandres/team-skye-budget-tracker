@@ -107,6 +107,15 @@ export function IncomeForm({ initial, walletId, onWalletIdChange, onSubmit, onCa
         />
       </FormField>
 
+      {initial?.savings_migration_note && (
+        <div>
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Savings deposit note (preserved)</p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-500 dark:text-slate-400">
+            {initial.savings_migration_note}
+          </p>
+        </div>
+      )}
+
       {error && <ErrorAlert message={error} />}
 
       <div className="flex justify-end gap-2 pt-2">

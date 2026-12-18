@@ -26,7 +26,7 @@ function TransactionsIcon() {
   )
 }
 
-function SavingsIcon() {
+function WalletIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" strokeWidth={1.8} stroke="currentColor" className="h-5 w-5">
       <path
@@ -42,7 +42,7 @@ function SavingsIcon() {
 const navItems: { to: string; label: string; icon: ReactNode }[] = [
   { to: '/dashboard', label: 'Dashboard', icon: <DashboardIcon /> },
   { to: '/transactions', label: 'Transactions', icon: <TransactionsIcon /> },
-  { to: '/savings', label: 'Savings', icon: <SavingsIcon /> },
+  { to: '/wallets', label: 'Wallets', icon: <WalletIcon /> },
 ]
 
 function bottomNavClass({ isActive }: { isActive: boolean }) {

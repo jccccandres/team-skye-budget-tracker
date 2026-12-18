@@ -11,7 +11,6 @@ import { StatCard } from '../components/ui/StatCard'
 import { WalletSwitcher } from '../components/wallets/WalletSwitcher'
 import { useBalanceVerifications } from '../hooks/useBalanceVerifications'
 import { useReportsData } from '../hooks/useReportsData'
-import { useSavingsGoals } from '../hooks/useSavings'
 import { useToast } from '../hooks/useToast'
 import { useWallets } from '../hooks/useWallets'
 import { listPanel } from '../lib/classes'
@@ -19,7 +18,6 @@ import { formatCurrency, formatDate, reportPresetRange, type ReportPreset } from
 
 export function ReportsPage() {
   const { wallets } = useWallets()
-  const { items: savingsGoals } = useSavingsGoals()
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null)
   const [showVerifyModal, setShowVerifyModal] = useState(false)
 
@@ -44,15 +42,13 @@ export function ReportsPage() {
   const activeScope = {
     scopeType: (activeWalletId ? 'wallet' : 'personal') as 'wallet' | 'personal',
     walletId: activeWalletId,
-    savingsGoalId: null,
   }
 
   const latestVerification = latestForScope(activeScope)
 
   async function handleVerify(input: {
-    scopeType: 'personal' | 'wallet' | 'savings_goal'
+    scopeType: 'personal' | 'wallet'
     walletId: string | null
-    savingsGoalId: string | null
     actualAmount: number
     date: string
     note: string | null
@@ -186,7 +182,6 @@ export function ReportsPage() {
       {showVerifyModal && (
         <VerifyBalanceModal
           wallets={wallets}
-          savingsGoals={savingsGoals}
           defaultScope={activeScope}
           onClose={() => setShowVerifyModal(false)}
           onVerify={handleVerify}

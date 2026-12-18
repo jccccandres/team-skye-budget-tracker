@@ -1,7 +1,7 @@
 -- Budget Tracker schema
 -- Run this in the Supabase SQL Editor (Dashboard → SQL → New query)
 -- for a FRESH Supabase project. It includes everything: expenses, income,
--- debts, shared wallets, savings goals, and transfers.
+-- debts, shared wallets, and transfers.
 --
 -- If you already ran the original schema.sql plus the migrations in
 -- /supabase/migrations, you do NOT need to run this — your database
@@ -87,6 +87,8 @@ CREATE TABLE income (
   source TEXT NOT NULL,
   frequency TEXT NOT NULL,
   date DATE NOT NULL,
+  -- Retains notes for historical deposits converted from savings goals.
+  savings_migration_note TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -118,50 +120,24 @@ CREATE TABLE debt_payments (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Savings goals are personal-only (owned by one user), but can be funded
--- from a shared wallet via a transfer (see `transfers` below).
-CREATE TABLE savings_goals (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  target_amount NUMERIC(12, 2) CHECK (target_amount IS NULL OR target_amount >= 0),
-  target_date DATE,
-  current_amount NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (current_amount >= 0),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE TABLE savings_transactions (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  goal_id UUID NOT NULL REFERENCES savings_goals (id) ON DELETE CASCADE,
-  amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
-  type TEXT NOT NULL CHECK (type IN ('deposit', 'withdrawal')),
-  date DATE NOT NULL,
-  note TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
--- Explicit user balance verification snapshots. A row records what the
--- system expected, what the user entered as the real-world amount, the
 -- delta, and any auto-created reconciliation transaction.
 CREATE TABLE balance_verifications (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
-  scope_type TEXT NOT NULL CHECK (scope_type IN ('personal', 'wallet', 'savings_goal')),
+  scope_type TEXT NOT NULL CHECK (scope_type IN ('personal', 'wallet')),
   wallet_id UUID REFERENCES wallets (id) ON DELETE CASCADE,
-  savings_goal_id UUID REFERENCES savings_goals (id) ON DELETE CASCADE,
   expected_amount NUMERIC(12, 2) NOT NULL,
   actual_amount NUMERIC(12, 2) NOT NULL,
   delta NUMERIC(12, 2) NOT NULL,
   note TEXT,
   adjustment_applied BOOLEAN NOT NULL DEFAULT false,
   adjustment_kind TEXT NOT NULL DEFAULT 'none'
-    CHECK (adjustment_kind IN ('none', 'income', 'expense', 'savings_deposit', 'savings_withdrawal')),
+    CHECK (adjustment_kind IN ('none', 'income', 'expense')),
   adjustment_reference_id UUID,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT balance_verification_scope_target_check CHECK (
-    (scope_type = 'personal' AND wallet_id IS NULL AND savings_goal_id IS NULL)
-    OR (scope_type = 'wallet' AND wallet_id IS NOT NULL AND savings_goal_id IS NULL)
-    OR (scope_type = 'savings_goal' AND wallet_id IS NULL AND savings_goal_id IS NOT NULL)
+    (scope_type = 'personal' AND wallet_id IS NULL)
+    OR (scope_type = 'wallet' AND wallet_id IS NOT NULL)
   )
 );
 
@@ -248,8 +224,8 @@ CREATE TABLE grocery_store_items (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- A record of money moved between Personal, a Wallet, a Savings goal, a
--- Debt (payment), or a Credit card (bill payment).
+-- A record of money moved between Personal, a Wallet, a Debt (payment),
+-- or a Credit card (bill payment).
 -- See the `create_transfer` function below for how this is used.
 CREATE TABLE transfers (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -260,14 +236,13 @@ CREATE TABLE transfers (
   note TEXT,
   source_type TEXT NOT NULL CHECK (source_type IN ('personal', 'wallet')),
   source_wallet_id UUID REFERENCES wallets (id) ON DELETE CASCADE,
-  destination_type TEXT NOT NULL CHECK (destination_type IN ('wallet', 'savings_goal', 'debt', 'credit_card')),
+  destination_type TEXT NOT NULL CHECK (destination_type IN ('wallet', 'debt', 'credit_card')),
   destination_wallet_id UUID REFERENCES wallets (id) ON DELETE CASCADE,
-  destination_savings_goal_id UUID REFERENCES savings_goals (id) ON DELETE CASCADE,
   destination_debt_id UUID REFERENCES debts (id) ON DELETE CASCADE,
   destination_credit_card_id UUID REFERENCES credit_cards (id) ON DELETE CASCADE,
   -- Purpose of the transfer (e.g. "contribution", "reimbursement"). Only
-  -- meaningful for wallet-destination transfers - other destinations
-  -- (savings/debt/credit card) already have a clear named target.
+  -- meaningful for wallet-destination transfers; debt/card destinations
+  -- already have a clear named target.
   category TEXT CHECK (
     category IS NULL OR category IN (
       'contribution', 'reimbursement', 'bill_split', 'gift', 'loan', 'savings', 'other'
@@ -280,17 +255,13 @@ CREATE TABLE transfers (
     OR (source_type = 'personal' AND source_wallet_id IS NULL)
   ),
   CONSTRAINT destination_target_required CHECK (
-    (destination_type = 'wallet' AND destination_wallet_id IS NOT NULL AND destination_savings_goal_id IS NULL AND destination_debt_id IS NULL AND destination_credit_card_id IS NULL)
-    OR (destination_type = 'savings_goal' AND destination_savings_goal_id IS NOT NULL AND destination_wallet_id IS NULL AND destination_debt_id IS NULL AND destination_credit_card_id IS NULL)
-    OR (destination_type = 'debt' AND destination_debt_id IS NOT NULL AND destination_wallet_id IS NULL AND destination_savings_goal_id IS NULL AND destination_credit_card_id IS NULL)
-    OR (destination_type = 'credit_card' AND destination_credit_card_id IS NOT NULL AND destination_wallet_id IS NULL AND destination_savings_goal_id IS NOT NULL AND destination_debt_id IS NULL)
+    (destination_type = 'wallet' AND destination_wallet_id IS NOT NULL AND destination_debt_id IS NULL AND destination_credit_card_id IS NULL)
+    OR (destination_type = 'debt' AND destination_debt_id IS NOT NULL AND destination_wallet_id IS NULL AND destination_credit_card_id IS NULL)
+    OR (destination_type = 'credit_card' AND destination_credit_card_id IS NOT NULL AND destination_wallet_id IS NULL AND destination_debt_id IS NULL)
   )
 );
 
 ALTER TABLE income
-  ADD COLUMN transfer_id UUID UNIQUE REFERENCES transfers (id) ON DELETE CASCADE;
-
-ALTER TABLE savings_transactions
   ADD COLUMN transfer_id UUID UNIQUE REFERENCES transfers (id) ON DELETE CASCADE;
 
 ALTER TABLE expenses
@@ -331,16 +302,10 @@ CREATE UNIQUE INDEX grocery_list_invites_pending_unique_idx
   ON grocery_list_invites (list_id, lower(invited_email))
   WHERE status = 'pending';
 
-CREATE INDEX savings_goals_user_id_idx ON savings_goals (user_id);
-CREATE INDEX savings_transactions_goal_id_idx ON savings_transactions (goal_id);
 CREATE INDEX balance_verifications_user_created_idx ON balance_verifications (user_id, created_at DESC);
 CREATE INDEX balance_verifications_scope_wallet_idx
   ON balance_verifications (user_id, wallet_id, created_at DESC)
   WHERE scope_type = 'wallet';
-CREATE INDEX balance_verifications_scope_savings_idx
-  ON balance_verifications (user_id, savings_goal_id, created_at DESC)
-  WHERE scope_type = 'savings_goal';
-
 CREATE INDEX transfers_user_id_idx ON transfers (user_id);
 CREATE INDEX transfers_date_idx ON transfers (date);
 CREATE INDEX transfers_source_wallet_id_idx ON transfers (source_wallet_id);
@@ -468,48 +433,15 @@ $$;
 GRANT EXECUTE ON FUNCTION public.get_wallet_peer_emails(UUID[]) TO authenticated;
 
 -- ---------------------------------------------------------------------------
--- Savings: keep current_amount in sync with its transactions automatically.
--- Deposits add, withdrawals subtract. Runs server-side so it can't drift
--- out of sync even if a client request fails partway through.
--- ---------------------------------------------------------------------------
-
-CREATE OR REPLACE FUNCTION recalc_savings_goal_balance()
-RETURNS TRIGGER AS $$
-DECLARE
-  affected_goal_id UUID;
-BEGIN
-  affected_goal_id := COALESCE(NEW.goal_id, OLD.goal_id);
-
-  UPDATE savings_goals
-  SET current_amount = COALESCE((
-    SELECT SUM(
-      CASE WHEN type = 'deposit' THEN amount ELSE -amount END
-    )
-    FROM savings_transactions
-    WHERE goal_id = affected_goal_id
-  ), 0)
-  WHERE id = affected_goal_id;
-
-  RETURN NULL;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-CREATE TRIGGER savings_transactions_after_change
-AFTER INSERT OR UPDATE OR DELETE ON savings_transactions
-FOR EACH ROW EXECUTE FUNCTION recalc_savings_goal_balance();
-
--- ---------------------------------------------------------------------------
--- Transfers: move money between Personal, a Wallet, and a Savings goal in
--- one atomic operation.
+-- Transfers: move money between Personal and Wallets, or record Debt and
+-- Credit Card payments in one atomic operation.
 --
 -- Runs as the calling user (no SECURITY DEFINER) so every insert inside is
 -- still subject to normal RLS - this function just bundles two/three
 -- inserts into one all-or-nothing operation:
 --   1. A row in `transfers` (the audit trail / source of truth)
---   2. A credit on the destination:
---      - wallet    -> a real `income` row (source = note or 'Transfer')
---      - savings   -> a real `savings_transactions` deposit row
---        (the trigger above keeps savings_goals.current_amount in sync)
+--   2. A credit on a wallet destination (a real `income` row) or a payment
+--      row for debt / credit-card destinations.
 --
 -- Money leaving Personal or a Wallet is NOT materialized as a fake expense
 -- row (that would pollute expense categories/reports). Instead, dashboards
@@ -525,7 +457,9 @@ CREATE OR REPLACE FUNCTION public.create_transfer(
   p_source_wallet_id UUID,
   p_destination_type TEXT,
   p_destination_wallet_id UUID,
+  -- Retained as an ignored RPC argument for compatibility with deployed clients.
   p_destination_savings_goal_id UUID,
+  -- Legacy positional argument retained for compatibility; wallet-only schema ignores it.
   p_destination_debt_id UUID,
   p_destination_credit_card_id UUID,
   p_fee NUMERIC DEFAULT NULL,
@@ -549,14 +483,14 @@ BEGIN
   INSERT INTO transfers (
     user_id, amount, date, note, fee, category,
     source_type, source_wallet_id,
-    destination_type, destination_wallet_id, destination_savings_goal_id, destination_debt_id, destination_credit_card_id
+    destination_type, destination_wallet_id, destination_debt_id, destination_credit_card_id
   )
   VALUES (
     auth.uid(), p_amount, p_date, p_note,
     CASE WHEN p_fee IS NOT NULL AND p_fee > 0 THEN p_fee ELSE NULL END,
     CASE WHEN p_destination_type = 'wallet' THEN p_category ELSE NULL END,
     p_source_type, p_source_wallet_id,
-    p_destination_type, p_destination_wallet_id, p_destination_savings_goal_id, p_destination_debt_id, p_destination_credit_card_id
+    p_destination_type, p_destination_wallet_id, p_destination_debt_id, p_destination_credit_card_id
   )
   RETURNING id INTO new_transfer_id;
 
@@ -566,15 +500,14 @@ BEGIN
       auth.uid(), p_destination_wallet_id, p_amount,
       COALESCE(p_note, 'Transfer'), 'One-time', p_date, new_transfer_id
     );
-  ELSIF p_destination_type = 'savings_goal' THEN
-    INSERT INTO savings_transactions (goal_id, amount, type, date, note, transfer_id)
-    VALUES (p_destination_savings_goal_id, p_amount, 'deposit', p_date, p_note, new_transfer_id);
   ELSIF p_destination_type = 'debt' THEN
     INSERT INTO debt_payments (debt_id, amount, date, note, transfer_id)
     VALUES (p_destination_debt_id, p_amount, p_date, p_note, new_transfer_id);
   ELSIF p_destination_type = 'credit_card' THEN
     INSERT INTO credit_card_payments (credit_card_id, amount, date, note, transfer_id)
     VALUES (p_destination_credit_card_id, p_amount, p_date, p_note, new_transfer_id);
+  ELSIF p_destination_type NOT IN ('wallet', 'debt', 'credit_card') THEN
+    RAISE EXCEPTION 'Unsupported transfer destination type';
   END IF;
 
   IF p_fee IS NOT NULL AND p_fee > 0 THEN
@@ -610,11 +543,6 @@ $$;
 
 CREATE TRIGGER income_delete_linked_transfer
   AFTER DELETE ON income
-  FOR EACH ROW
-  EXECUTE FUNCTION delete_linked_transfer();
-
-CREATE TRIGGER savings_transactions_delete_linked_transfer
-  AFTER DELETE ON savings_transactions
   FOR EACH ROW
   EXECUTE FUNCTION delete_linked_transfer();
 
@@ -668,8 +596,6 @@ ALTER TABLE debts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE debt_payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE credit_cards ENABLE ROW LEVEL SECURITY;
 ALTER TABLE credit_card_payments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE savings_goals ENABLE ROW LEVEL SECURITY;
-ALTER TABLE savings_transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE balance_verifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE grocery_list_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE grocery_list_invites ENABLE ROW LEVEL SECURITY;
@@ -859,36 +785,6 @@ CREATE POLICY "Users can delete own credit card payments"
   ON credit_card_payments FOR DELETE
   USING (credit_card_id IN (SELECT id FROM credit_cards WHERE user_id = auth.uid()));
 
--- savings_goals / savings_transactions: personal only for now
-CREATE POLICY "Users can view own savings goals"
-  ON savings_goals FOR SELECT USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can insert own savings goals"
-  ON savings_goals FOR INSERT WITH CHECK (auth.uid() = user_id);
-
-CREATE POLICY "Users can update own savings goals"
-  ON savings_goals FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
-
-CREATE POLICY "Users can delete own savings goals"
-  ON savings_goals FOR DELETE USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can view own savings transactions"
-  ON savings_transactions FOR SELECT
-  USING (goal_id IN (SELECT id FROM savings_goals WHERE user_id = auth.uid()));
-
-CREATE POLICY "Users can insert own savings transactions"
-  ON savings_transactions FOR INSERT
-  WITH CHECK (goal_id IN (SELECT id FROM savings_goals WHERE user_id = auth.uid()));
-
-CREATE POLICY "Users can update own savings transactions"
-  ON savings_transactions FOR UPDATE
-  USING (goal_id IN (SELECT id FROM savings_goals WHERE user_id = auth.uid()))
-  WITH CHECK (goal_id IN (SELECT id FROM savings_goals WHERE user_id = auth.uid()));
-
-CREATE POLICY "Users can delete own savings transactions"
-  ON savings_transactions FOR DELETE
-  USING (goal_id IN (SELECT id FROM savings_goals WHERE user_id = auth.uid()));
-
 CREATE POLICY "Users can view their balance verifications"
   ON balance_verifications FOR SELECT
   USING (user_id = auth.uid());
@@ -916,13 +812,6 @@ CREATE POLICY "Users can create valid transfers"
     )
     AND (
       (destination_type = 'wallet' AND is_wallet_member(destination_wallet_id))
-      OR (
-        destination_type = 'savings_goal'
-        AND EXISTS (
-          SELECT 1 FROM savings_goals
-          WHERE id = destination_savings_goal_id AND user_id = auth.uid()
-        )
-      )
       OR (
         destination_type = 'debt'
         AND EXISTS (
@@ -1163,6 +1052,7 @@ AS $$
 DECLARE
   old_transfer public.transfers%ROWTYPE;
   fee_wallet_id UUID;
+  old_savings_migration_note TEXT;
 BEGIN
   IF p_amount IS NULL OR p_amount <= 0 THEN RAISE EXCEPTION 'Transfer amount must be greater than zero'; END IF;
   IF p_fee IS NOT NULL AND p_fee < 0 THEN RAISE EXCEPTION 'Transfer fee cannot be negative'; END IF;
@@ -1170,32 +1060,40 @@ BEGIN
   IF old_transfer.id IS NULL THEN RAISE EXCEPTION 'Transfer not found'; END IF;
   IF old_transfer.user_id <> auth.uid() THEN RAISE EXCEPTION 'Only the transfer creator can edit it'; END IF;
 
+  IF old_transfer.destination_type = 'wallet'
+    AND p_destination_type = 'wallet'
+    AND old_transfer.destination_wallet_id = p_destination_wallet_id THEN
+    SELECT i.savings_migration_note INTO old_savings_migration_note
+    FROM public.income i
+    WHERE i.transfer_id = p_transfer_id
+      AND i.wallet_id = old_transfer.destination_wallet_id;
+  END IF;
+
   DELETE FROM public.transfers WHERE id = p_transfer_id;
 
   INSERT INTO public.transfers (
     id, user_id, amount, date, note, fee, category, source_type, source_wallet_id,
-    destination_type, destination_wallet_id, destination_savings_goal_id,
+    destination_type, destination_wallet_id,
     destination_debt_id, destination_credit_card_id, created_at
   ) VALUES (
     p_transfer_id, old_transfer.user_id, p_amount, p_date, p_note,
     CASE WHEN p_fee IS NOT NULL AND p_fee > 0 THEN p_fee ELSE NULL END,
     CASE WHEN p_destination_type = 'wallet' THEN p_category ELSE NULL END,
     p_source_type, p_source_wallet_id, p_destination_type, p_destination_wallet_id,
-    p_destination_savings_goal_id, p_destination_debt_id, p_destination_credit_card_id, old_transfer.created_at
+    p_destination_debt_id, p_destination_credit_card_id, old_transfer.created_at
   );
 
   IF p_destination_type = 'wallet' THEN
-    INSERT INTO public.income (user_id, wallet_id, amount, source, frequency, date, transfer_id)
-    VALUES (auth.uid(), p_destination_wallet_id, p_amount, COALESCE(p_note, 'Transfer'), 'One-time', p_date, p_transfer_id);
-  ELSIF p_destination_type = 'savings_goal' THEN
-    INSERT INTO public.savings_transactions (goal_id, amount, type, date, note, transfer_id)
-    VALUES (p_destination_savings_goal_id, p_amount, 'deposit', p_date, p_note, p_transfer_id);
+    INSERT INTO public.income (user_id, wallet_id, amount, source, frequency, date, transfer_id, savings_migration_note)
+    VALUES (auth.uid(), p_destination_wallet_id, p_amount, COALESCE(p_note, 'Transfer'), 'One-time', p_date, p_transfer_id, old_savings_migration_note);
   ELSIF p_destination_type = 'debt' THEN
     INSERT INTO public.debt_payments (debt_id, amount, date, note, transfer_id)
     VALUES (p_destination_debt_id, p_amount, p_date, p_note, p_transfer_id);
   ELSIF p_destination_type = 'credit_card' THEN
     INSERT INTO public.credit_card_payments (credit_card_id, amount, date, note, transfer_id)
     VALUES (p_destination_credit_card_id, p_amount, p_date, p_note, p_transfer_id);
+  ELSIF p_destination_type NOT IN ('wallet', 'debt', 'credit_card') THEN
+    RAISE EXCEPTION 'Unsupported transfer destination type';
   END IF;
 
   IF p_fee IS NOT NULL AND p_fee > 0 THEN

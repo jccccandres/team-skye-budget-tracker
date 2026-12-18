@@ -2,18 +2,16 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { TextInput } from '../ui/FormField'
 import { SecondaryButton } from '../ui/PageHeader'
 import { Modal } from '../ui/Modal'
-import type { SavingsGoal, Wallet } from '../../types/database'
+import type { Wallet } from '../../types/database'
 import type { VerificationScopeRef } from '../../hooks/useBalanceVerifications'
 
 interface VerifyBalanceModalProps {
   wallets: Wallet[]
-  savingsGoals: SavingsGoal[]
   defaultScope: VerificationScopeRef
   onClose: () => void
   onVerify: (input: {
     scopeType: VerificationScopeRef['scopeType']
     walletId: string | null
-    savingsGoalId: string | null
     actualAmount: number
     date: string
     note: string | null
@@ -27,31 +25,19 @@ function optionValue(scopeType: VerificationScopeRef['scopeType'], id: string | 
 
 function parseOptionValue(value: string): VerificationScopeRef {
   if (value === 'personal') {
-    return { scopeType: 'personal', walletId: null, savingsGoalId: null }
+    return { scopeType: 'personal', walletId: null }
   }
 
-  const [scopeType, id] = value.split(':')
-
-  if (scopeType === 'wallet') {
-    return { scopeType: 'wallet', walletId: id || null, savingsGoalId: null }
-  }
-
-  return { scopeType: 'savings_goal', walletId: null, savingsGoalId: id || null }
+  return { scopeType: 'wallet', walletId: value.slice('wallet:'.length) || null }
 }
 
 export function VerifyBalanceModal({
   wallets,
-  savingsGoals,
   defaultScope,
   onClose,
   onVerify,
 }: VerifyBalanceModalProps) {
-  const [scopeValue, setScopeValue] = useState(() =>
-    optionValue(
-      defaultScope.scopeType,
-      defaultScope.scopeType === 'wallet' ? defaultScope.walletId : defaultScope.savingsGoalId,
-    ),
-  )
+  const [scopeValue, setScopeValue] = useState(() => optionValue(defaultScope.scopeType, defaultScope.walletId))
   const [actualAmount, setActualAmount] = useState('')
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [note, setNote] = useState('')
@@ -63,11 +49,8 @@ export function VerifyBalanceModal({
     for (const wallet of wallets) {
       list.push({ value: optionValue('wallet', wallet.id), label: `Wallet · ${wallet.name}` })
     }
-    for (const goal of savingsGoals) {
-      list.push({ value: optionValue('savings_goal', goal.id), label: `Savings · ${goal.name}` })
-    }
     return list
-  }, [wallets, savingsGoals])
+  }, [wallets])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -78,6 +61,10 @@ export function VerifyBalanceModal({
       return
     }
 
+    if (!options.some((option) => option.value === scopeValue)) {
+      setError('Select a personal or wallet scope.')
+      return
+    }
     const scope = parseOptionValue(scopeValue)
 
     setSaving(true)
@@ -85,7 +72,6 @@ export function VerifyBalanceModal({
     const result = await onVerify({
       scopeType: scope.scopeType,
       walletId: scope.walletId,
-      savingsGoalId: scope.savingsGoalId,
       actualAmount: parsedAmount,
       date,
       note: note.trim() || null,
@@ -115,6 +101,9 @@ export function VerifyBalanceModal({
             onChange={(e) => setScopeValue(e.target.value)}
             className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           >
+            {!options.some((option) => option.value === scopeValue) && (
+              <option value="" disabled>Select a personal or wallet scope</option>
+            )}
             {options.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}

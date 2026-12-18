@@ -3,16 +3,13 @@ export type DebtCategory = 'other' | 'car_loan' | 'house_loan'
 export type WalletRole = 'owner' | 'member'
 export type InviteStatus = 'pending' | 'accepted' | 'declined'
 export type GroceryListMemberRole = 'member'
-export type SavingsTransactionType = 'deposit' | 'withdrawal'
 export type TransferSourceType = 'personal' | 'wallet'
-export type TransferDestinationType = 'wallet' | 'savings_goal' | 'debt' | 'credit_card'
-export type VerificationScopeType = 'personal' | 'wallet' | 'savings_goal'
+export type TransferDestinationType = 'wallet' | 'debt' | 'credit_card'
+export type VerificationScopeType = 'personal' | 'wallet'
 export type VerificationAdjustmentKind =
   | 'none'
   | 'income'
   | 'expense'
-  | 'savings_deposit'
-  | 'savings_withdrawal'
 export type TransferCategory =
   | 'contribution'
   | 'reimbursement'
@@ -47,6 +44,8 @@ export interface Income {
   frequency: string
   date: string
   created_at: string
+  /** Historical savings deposit note; absent on servers before the migration. */
+  savings_migration_note?: string | null
 }
 
 export interface Wallet {
@@ -72,27 +71,6 @@ export interface WalletInvite {
   created_at: string
 }
 
-export interface SavingsGoal {
-  id: string
-  user_id: string
-  name: string
-  target_amount: number | null
-  target_date: string | null
-  current_amount: number
-  created_at: string
-}
-
-export interface SavingsTransaction {
-  id: string
-  goal_id: string
-  transfer_id: string | null
-  amount: number
-  type: SavingsTransactionType
-  date: string
-  note: string | null
-  created_at: string
-}
-
 export interface Transfer {
   id: string
   user_id: string
@@ -104,13 +82,10 @@ export interface Transfer {
   source_wallet_id: string | null
   destination_type: TransferDestinationType
   destination_wallet_id: string | null
-  destination_savings_goal_id: string | null
   destination_debt_id: string | null
   destination_credit_card_id: string | null
   /** Purpose of the transfer, e.g. "contribution" or "reimbursement".
-   * Only meaningful for wallet-destination transfers (funding a shared
-   * wallet) - other destinations (savings/debt/credit card) already have
-   * a clear named target, so this is null for those. */
+   * Only meaningful for wallet-destination transfers (funding a shared wallet). */
   category: TransferCategory | null
   created_at: string
 }
@@ -243,14 +218,6 @@ export type CreditCardUpdate = CreditCardInsert
 
 export type WalletInsert = Pick<Wallet, 'name'>
 
-export type SavingsGoalInsert = Pick<SavingsGoal, 'name' | 'target_amount' | 'target_date'>
-export type SavingsGoalUpdate = SavingsGoalInsert
-
-export type SavingsTransactionInsert = Pick<
-  SavingsTransaction,
-  'amount' | 'type' | 'date' | 'note'
->
-
 export type GroceryListInsert = Pick<GroceryList, 'id' | 'name'> & Partial<Pick<GroceryList, 'store_id'>>
 export type GroceryListUpdate = Pick<GroceryList, 'name'> & Partial<Pick<GroceryList, 'store_id'>>
 
@@ -266,7 +233,6 @@ export interface CreateTransferInput {
   sourceWalletId: string | null
   destinationType: TransferDestinationType
   destinationWalletId: string | null
-  destinationSavingsGoalId: string | null
   destinationDebtId: string | null
   destinationCreditCardId: string | null
   /** Only meaningful when destinationType is 'wallet' - see `Transfer.category`. */
@@ -276,7 +242,6 @@ export interface CreateTransferInput {
 export interface CreateBalanceVerificationInput {
   scopeType: VerificationScopeType
   walletId: string | null
-  savingsGoalId: string | null
   actualAmount: number
   date: string
   note: string | null

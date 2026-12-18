@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { LayoutDashboard, BarChart3, FileText, DollarSign, Send, Wallet, CreditCard, TrendingDown, PiggyBank, ShoppingCart, Store, PackageSearch } from 'lucide-react'
+import { LayoutDashboard, BarChart3, FileText, DollarSign, Send, Wallet, CreditCard, TrendingDown, ShoppingCart, Store, PackageSearch } from 'lucide-react'
 import { InviteBanner } from './wallets/InviteBanner'
 import { MobileHeader } from './MobileHeader'
 import { MobileNav } from './MobileNav'
@@ -36,7 +36,6 @@ const navGroups = [
       { to: '/wallets', label: 'Wallets', icon: Wallet },
       { to: '/credit-cards', label: 'Credit cards', icon: CreditCard },
       { to: '/debts', label: 'Debts', icon: TrendingDown },
-      { to: '/savings', label: 'Savings', icon: PiggyBank },
     ],
   },
   {

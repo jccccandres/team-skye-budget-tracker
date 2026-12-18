@@ -1,19 +1,17 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownRight, ArrowUpRight, ChevronDown, CreditCard as CreditCardIcon, Landmark, PiggyBank, Plus, UserRound, Users, Wallet as WalletIcon } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ChevronDown, CreditCard as CreditCardIcon, Landmark, Plus, UserRound, Users, Wallet as WalletIcon } from 'lucide-react'
 import { DashboardActionMenu } from '../components/quick-add/DashboardActionMenu'
 import { QuickAddModals } from '../components/quick-add/QuickAddModals'
-import { savingsQuickAddActions, type QuickAddAction, type QuickAddScope } from '../components/quick-add/types'
+import type { QuickAddAction, QuickAddScope } from '../components/quick-add/types'
 import { TransferHistory } from '../components/transfers/TransferHistory'
-import { ProgressBar } from '../components/savings/ProgressBar'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorAlert } from '../components/ui/ErrorAlert'
 import { PageHeader } from '../components/ui/PageHeader'
 import { useBalanceVerifications } from '../hooks/useBalanceVerifications'
 import { useDashboard } from '../hooks/useDashboard'
 import { usePreferences } from '../hooks/usePreferences'
-import { useSavingsGoals } from '../hooks/useSavings'
 import { useWallets } from '../hooks/useWallets'
 import { listPanel } from '../lib/classes'
 import { formatCurrency, formatDate, formatDateTime, formatMonthDay } from '../lib/format'
@@ -196,7 +194,6 @@ function DashboardAccountCard({
 
 export function DashboardPage() {
   const [expandedWallets, setExpandedWallets] = useState(new Set<string>())
-  const [expandedSavings, setExpandedSavings] = useState(new Set<string>())
   const [expandedCreditCards, setExpandedCreditCards] = useState(new Set<string>())
   const [expandedDebts, setExpandedDebts] = useState(new Set<string>())
   const [isPersonalExpanded, setIsPersonalExpanded] = useState(false)
@@ -206,20 +203,17 @@ export function DashboardPage() {
   const [verifyScope, setVerifyScope] = useState<QuickAddScope>({
     scopeType: 'personal',
     walletId: null,
-    savingsGoalId: null,
   })
 
   const { showFab } = usePreferences()
   const actionsEnabled = !showFab
   const { data, loading, error } = useDashboard(undefined)
   const { wallets } = useWallets()
-  const { items: savingsGoals, loading: savingsLoading } = useSavingsGoals()
   const { latestForScope } = useBalanceVerifications()
 
   const personalLatest = latestForScope({
     scopeType: 'personal',
     walletId: null,
-    savingsGoalId: null,
   })
 
   const walletVerificationInfo = useMemo(
@@ -229,7 +223,6 @@ export function DashboardPage() {
         latest: latestForScope({
           scopeType: 'wallet',
           walletId: wallet.id,
-          savingsGoalId: null,
         }),
       })),
     [wallets, latestForScope],
@@ -237,23 +230,15 @@ export function DashboardPage() {
 
   const unverifiedSummaryText = useMemo(() => {
     const unverifiedWalletCount = walletVerificationInfo.filter((item) => !item.latest).length
-    const unverifiedSavingsCount = savingsGoals.filter(
-      (goal) =>
-        !latestForScope({ scopeType: 'savings_goal', walletId: null, savingsGoalId: goal.id }),
-    ).length
 
     const parts: string[] = []
     if (!personalLatest) parts.push('Personal')
     if (unverifiedWalletCount > 0) {
       parts.push(`${unverifiedWalletCount} wallet${unverifiedWalletCount === 1 ? '' : 's'}`)
     }
-    if (unverifiedSavingsCount > 0) {
-      parts.push(`${unverifiedSavingsCount} savings goal${unverifiedSavingsCount === 1 ? '' : 's'}`)
-    }
-
     if (parts.length === 0) return null
     return `Not yet verified: ${parts.join(', ')}.`
-  }, [walletVerificationInfo, savingsGoals, latestForScope, personalLatest])
+  }, [walletVerificationInfo, personalLatest])
 
   function openActionMenu(context: DashboardActionContext) {
     setActionMenu(context)
@@ -290,23 +275,15 @@ export function DashboardPage() {
 
   const personalActionContext: DashboardActionContext = {
     title: 'Personal',
-    scope: { scopeType: 'personal', walletId: null, savingsGoalId: null },
+    scope: { scopeType: 'personal', walletId: null },
     walletId: null,
   }
 
   function walletActionContext(wallet: WalletWithMembers): DashboardActionContext {
     return {
       title: wallet.name,
-      scope: { scopeType: 'wallet', walletId: wallet.id, savingsGoalId: null },
+      scope: { scopeType: 'wallet', walletId: wallet.id },
       walletId: wallet.id,
-    }
-  }
-
-  function savingsActionContext(goalName: string, goalId: string): DashboardActionContext {
-    return {
-      title: goalName,
-      scope: { scopeType: 'savings_goal', walletId: null, savingsGoalId: goalId },
-      walletId: null,
     }
   }
 
@@ -373,53 +350,6 @@ export function DashboardPage() {
                 />
               ))}
             </div>
-          </section>
-
-          <section className="mt-8">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Savings</h3>
-              <Link to="/savings" className="text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">View all</Link>
-            </div>
-            {savingsLoading ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">Loading savings…</p>
-            ) : savingsGoals.length === 0 ? (
-              <EmptyState message="No savings goals yet. Add one from the Savings page." />
-            ) : (
-              <div className="space-y-3">
-                {savingsGoals.map((goal) => (
-                  <DashboardAccountCard
-                    key={goal.id}
-                    title={goal.name}
-                    subtitle={goal.target_date ? `Target ${formatDate(goal.target_date)}` : 'No target date'}
-                    icon={<PiggyBank className="h-5 w-5" />}
-                    balanceLabel="Saved"
-                    balance={Number(goal.current_amount)}
-                    balanceVariant="positive"
-                    expanded={expandedSavings.has(goal.id)}
-                    onToggle={() => setExpandedSavings((current) => {
-                      const next = new Set(current)
-                      if (next.has(goal.id)) next.delete(goal.id)
-                      else next.add(goal.id)
-                      return next
-                    })}
-                  >
-                    <div>
-                      {goal.target_amount ? (
-                        <div>
-                          <div className="mb-2 flex justify-between text-xs text-slate-500 dark:text-slate-400"><span>Progress</span><span>{formatCurrency(goal.target_amount)} target</span></div>
-                          <ProgressBar current={goal.current_amount} target={goal.target_amount} />
-                        </div>
-                      ) : <p className="text-sm text-slate-500 dark:text-slate-400">No target amount set.</p>}
-                      {actionsEnabled && (
-                        <div className="mt-3">
-                          <button type="button" onClick={() => openActionMenu(savingsActionContext(goal.name, goal.id))} className="min-h-10 w-full rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white dark:bg-slate-100 dark:text-slate-950">Deposit / Withdraw</button>
-                        </div>
-                      )}
-                    </div>
-                  </DashboardAccountCard>
-                ))}
-              </div>
-            )}
           </section>
 
           {data.creditCards.length > 0 && (
@@ -540,7 +470,6 @@ export function DashboardPage() {
       {actionMenu && (
         <DashboardActionMenu
           title={actionMenu.title}
-          actions={actionMenu.scope.scopeType === 'savings_goal' ? savingsQuickAddActions : undefined}
           onSelect={handleActionSelect}
           onClose={() => setActionMenu(null)}
         />

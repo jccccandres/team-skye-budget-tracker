@@ -12,7 +12,6 @@ import { DebtsPage } from './pages/Debts'
 import { ExpensesPage } from './pages/Expenses'
 import { IncomePage } from './pages/Income'
 import { LoginPage } from './pages/Login'
-import { SavingsPage } from './pages/Savings'
 import { SignUpPage } from './pages/SignUp'
 import { ChangePasswordPage } from './pages/ChangePassword'
 import { WalletsPage } from './pages/Wallets'
@@ -49,7 +48,7 @@ export default function App() {
                   <Route path="/transactions" element={<TransactionsPage />} />
                   <Route path="/debts" element={<DebtsPage />} />
                   <Route path="/credit-cards" element={<CreditCardsPage />} />
-                  <Route path="/savings" element={<SavingsPage />} />
+                  <Route path="/savings" element={<Navigate to="/wallets" replace />} />
                   <Route path="/reports" element={<Navigate to="/reports/expenses" replace />} />
                   <Route path="/reports/expenses" element={<ReportsPage />} />
                   <Route path="/reports/income" element={<IncomeReportsPage />} />

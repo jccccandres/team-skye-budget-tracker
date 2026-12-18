@@ -88,6 +88,7 @@ export function IncomePage() {
                 meta={[
                   { label: 'Frequency', value: income.frequency },
                   ...(income.transfer_id ? [{ label: 'Type', value: 'Transfer' }] : []),
+                  ...(income.savings_migration_note ? [{ label: 'Savings deposit note', value: income.savings_migration_note }] : []),
                 ]}
                 onEdit={() => openEdit(income)}
                 onDelete={() => void handleDelete(income)}
@@ -114,6 +115,11 @@ export function IncomePage() {
                     </td>
                     <td className="px-4 py-3 text-sm font-medium text-slate-900 dark:text-slate-100">
                       {income.source}
+                      {income.savings_migration_note && (
+                        <p className="mt-1 whitespace-pre-wrap break-words text-xs font-normal text-slate-500 dark:text-slate-400">
+                          Savings deposit note: {income.savings_migration_note}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">
                       {income.frequency}

@@ -14,6 +14,7 @@ export interface IncomeSourceEntry {
   source: string
   frequency: string
   date: string
+  savingsMigrationNote: string | null
 }
 
 interface IncomeReportsData {
@@ -59,6 +60,7 @@ export function useIncomeReportsData(walletId: string | null, start: string, end
         source,
         frequency: row.frequency,
         date: row.date,
+        savingsMigrationNote: row.savings_migration_note ?? null,
       })
       incomeBySource.set(source, list)
     }

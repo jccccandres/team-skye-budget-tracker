@@ -6,7 +6,6 @@ import { quickAddActions, type QuickAddAction, type QuickAddScope } from './quic
 const defaultScope: QuickAddScope = {
   scopeType: 'personal',
   walletId: null,
-  savingsGoalId: null,
 }
 
 export function QuickAddFab() {

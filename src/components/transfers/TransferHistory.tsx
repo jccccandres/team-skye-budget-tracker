@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { useCreditCards } from '../../hooks/useCreditCards'
 import { useDebts } from '../../hooks/useDebts'
-import { useSavingsGoals } from '../../hooks/useSavings'
 import { useTransfers } from '../../hooks/useTransfers'
 import { useWallets } from '../../hooks/useWallets'
 import { listPanel } from '../../lib/classes'
+import { useDataChangeListener } from '../../lib/dataSync'
 import { formatCurrency, formatDate } from '../../lib/format'
 import {
   transferCreatorLabel,
@@ -31,10 +31,10 @@ export function TransferHistory({
 } = {}) {
   const { user } = useAuth()
   const { wallets } = useWallets()
-  const { items: goals } = useSavingsGoals()
   const { items: debts } = useDebts()
   const { items: creditCards } = useCreditCards()
-  const { items: allItems, creatorEmails, loading, deleteTransfer } = useTransfers()
+  const { items: allItems, creatorEmails, loading, deleteTransfer, refresh } = useTransfers()
+  useDataChangeListener(refresh)
 
   const filteredItems =
     start && end ? allItems.filter((t) => t.date >= start && t.date <= end) : allItems
@@ -66,7 +66,7 @@ export function TransferHistory({
           <li key={transfer.id} className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
-                {transferSourceLabel(transfer, wallets)} {' → '} {transferDestinationLabel(transfer, wallets, goals, debts, creditCards)}
+                {transferSourceLabel(transfer, wallets)} {' → '} {transferDestinationLabel(transfer, wallets, debts, creditCards)}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {formatDate(transfer.date)} {' · Created by '} {user ? transferCreatorLabel(transfer, user.id, creatorEmails) : '—'}

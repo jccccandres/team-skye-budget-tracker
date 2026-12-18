@@ -23,6 +23,11 @@ export function SourceIncomeList({ entries }: { entries: IncomeSourceEntry[] }) 
                 {formatDate(entry.date)}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">{entry.frequency}</p>
+              {entry.savingsMigrationNote && (
+                <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-500 dark:text-slate-400">
+                  Savings deposit note: {entry.savingsMigrationNote}
+                </p>
+              )}
             </div>
             <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
               {formatCurrency(entry.amount)}

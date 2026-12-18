@@ -4,7 +4,6 @@ import { FormField, SelectInput, TextInput } from '../ui/FormField'
 import { PrimaryButton } from '../ui/PageHeader'
 import { useCreditCards } from '../../hooks/useCreditCards'
 import { useDebts } from '../../hooks/useDebts'
-import { useSavingsGoals } from '../../hooks/useSavings'
 import { useTransfers } from '../../hooks/useTransfers'
 import { useWallets } from '../../hooks/useWallets'
 import { useToast } from '../../hooks/useToast'
@@ -34,7 +33,6 @@ export function TransferForm({
   presetCreditCardId,
 }: TransferFormProps) {
   const { wallets } = useWallets()
-  const { items: goals } = useSavingsGoals()
   const { items: debts } = useDebts()
   const { items: creditCards } = useCreditCards()
   const { createTransfer, updateTransfer } = useTransfers()
@@ -47,7 +45,6 @@ export function TransferForm({
     initial?.destination_type ?? (presetCreditCardId ? 'credit_card' : presetDebtId ? 'debt' : 'wallet'),
   )
   const [destinationWalletId, setDestinationWalletId] = useState(initial?.destination_wallet_id ?? wallets[0]?.id ?? '')
-  const [destinationGoalId, setDestinationGoalId] = useState(initial?.destination_savings_goal_id ?? goals[0]?.id ?? '')
   const [destinationDebtId, setDestinationDebtId] = useState(initial?.destination_debt_id ?? presetDebtId ?? debts[0]?.id ?? '')
   const [destinationCreditCardId, setDestinationCreditCardId] = useState(initial?.destination_credit_card_id ?? presetCreditCardId ?? creditCards[0]?.id ?? '')
   const [category, setCategory] = useState<TransferCategory>(initial?.category ?? 'contribution')
@@ -66,7 +63,7 @@ export function TransferForm({
     [wallets, sourceType, sourceWalletId],
   )
 
-  // The dropdowns render correctly the moment wallets/goals/debts load (since
+  // The dropdowns render correctly the moment wallets/debts load (since
   // <select> falls back to showing the first <option> even when the
   // controlled value doesn't match any of them yet) - but the underlying
   // state can still be stuck at '' from before the data arrived. Keep the
@@ -87,13 +84,6 @@ export function TransferForm({
   }, [destinationWallets, destinationWalletId])
 
   useEffect(() => {
-    if (goals.length === 0) return
-    if (!goals.some((g) => g.id === destinationGoalId)) {
-      setDestinationGoalId(goals[0].id)
-    }
-  }, [goals, destinationGoalId])
-
-  useEffect(() => {
     if (presetDebtId || debts.length === 0) return
     if (!debts.some((d) => d.id === destinationDebtId)) {
       setDestinationDebtId(debts[0].id)
@@ -107,34 +97,28 @@ export function TransferForm({
     }
   }, [creditCards, destinationCreditCardId, presetCreditCardId])
 
-  const destinationOptions: TransferDestinationType[] = ['wallet', 'savings_goal', 'debt', 'credit_card']
-
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
 
     const parsedAmount = Number(amount)
-    if (!parsedAmount || parsedAmount <= 0) {
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setError('Enter a valid amount.')
       return
     }
 
     const parsedFee = Number(fee)
-    if (Number.isNaN(parsedFee) || parsedFee < 0) {
+    if (!Number.isFinite(parsedFee) || parsedFee < 0) {
       setError('Enter a valid fee.')
       return
     }
     const feeToSubmit = parsedFee > 0 ? parsedFee : null
-    if (sourceType === 'wallet' && !sourceWalletId) {
+    if (sourceType === 'wallet' && !wallets.some((wallet) => wallet.id === sourceWalletId)) {
       setError('Select a source wallet.')
       return
     }
-    if (destinationType === 'wallet' && !destinationWalletId) {
+    if (destinationType === 'wallet' && !destinationWallets.some((wallet) => wallet.id === destinationWalletId)) {
       setError('Select a destination wallet.')
-      return
-    }
-    if (destinationType === 'savings_goal' && !destinationGoalId) {
-      setError('Select a savings goal, or create one first.')
       return
     }
     if (destinationType === 'debt' && !destinationDebtId) {
@@ -164,7 +148,6 @@ export function TransferForm({
       sourceWalletId: sourceType === 'wallet' ? sourceWalletId : null,
       destinationType,
       destinationWalletId: destinationType === 'wallet' ? destinationWalletId : null,
-      destinationSavingsGoalId: destinationType === 'savings_goal' ? destinationGoalId : null,
       destinationDebtId: destinationType === 'debt' ? destinationDebtId : null,
       destinationCreditCardId: destinationType === 'credit_card' ? destinationCreditCardId : null,
       category: destinationType === 'wallet' ? category : null,
@@ -182,9 +165,7 @@ export function TransferForm({
           ? 'Debt payment recorded'
           : destinationType === 'credit_card'
             ? 'Credit card payment recorded'
-            : destinationType === 'savings_goal'
-              ? 'Transferred to savings goal'
-              : 'Transfer complete'
+            : 'Transfer complete'
       showToast(successMessage)
       onDone()
     }
@@ -230,14 +211,9 @@ export function TransferForm({
           disabled={Boolean(presetDebtId || presetCreditCardId)}
           onChange={(e) => setDestinationType(e.target.value as TransferDestinationType)}
         >
-          {destinationOptions.includes('wallet') && <option value="wallet">Wallet</option>}
-          {destinationOptions.includes('savings_goal') && (
-            <option value="savings_goal">Savings</option>
-          )}
-          {destinationOptions.includes('debt') && <option value="debt">Debt</option>}
-          {destinationOptions.includes('credit_card') && (
-            <option value="credit_card">Credit Card</option>
-          )}
+          <option value="wallet">Wallet</option>
+          <option value="debt">Debt</option>
+          <option value="credit_card">Credit Card</option>
         </SelectInput>
       </FormField>
 
@@ -246,8 +222,8 @@ export function TransferForm({
           {destinationWallets.length === 0 ? (
             <p className="text-sm text-slate-500 dark:text-slate-400">
               {sourceType === 'wallet'
-                ? "You don't have any other shared wallets yet."
-                : "You don't have any shared wallets yet."}
+                ? "You don't have any other wallets yet."
+                : "You don't have any wallets yet."}
             </p>
           ) : (
             <SelectInput
@@ -278,28 +254,6 @@ export function TransferForm({
               </option>
             ))}
           </SelectInput>
-        </FormField>
-      )}
-
-      {destinationType === 'savings_goal' && (
-        <FormField label="Destination goal" htmlFor="transfer-destination-goal">
-          {goals.length === 0 ? (
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              You don't have any savings goals yet.
-            </p>
-          ) : (
-            <SelectInput
-              id="transfer-destination-goal"
-              value={destinationGoalId}
-              onChange={(e) => setDestinationGoalId(e.target.value)}
-            >
-              {goals.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </SelectInput>
-          )}
         </FormField>
       )}
 
