@@ -99,8 +99,8 @@ export function BudgetsPage() {
         </div>
       ) : (
         <div className="space-y-7">
-          <BudgetSection title="Spending budgets" emptyMessage="No spending budgets yet." budgets={spendingBudgets} actuals={actuals} wallets={wallets} walletsLoading={walletsLoading} walletError={walletError} onEdit={openEdit} onDelete={handleDelete} />
           <BudgetSection title="Income budgets" emptyMessage="No income budgets yet." budgets={incomeBudgets} actuals={actuals} wallets={wallets} walletsLoading={walletsLoading} walletError={walletError} onEdit={openEdit} onDelete={handleDelete} />
+          <BudgetSection title="Spending budgets" emptyMessage="No spending budgets yet." budgets={spendingBudgets} actuals={actuals} wallets={wallets} walletsLoading={walletsLoading} walletError={walletError} onEdit={openEdit} onDelete={handleDelete} />
         </div>
       )}
 
