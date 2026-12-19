@@ -46,7 +46,7 @@ export function DashboardBudgets({ wallets, walletsLoading, walletError }: Dashb
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((budget) => {
             const isIncome = budget.kind === 'income_target'
-            const title = isIncome ? 'Income goal' : budget.title || 'Spending budget'
+            const title = budget.title || (isIncome ? 'Income goal' : 'Spending budget')
             const accountNames = [
               ...(budget.include_personal ? ['Personal'] : []),
               ...budget.wallet_ids.map((id) => wallets.find((wallet) => wallet.id === id)?.name

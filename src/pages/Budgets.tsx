@@ -44,7 +44,7 @@ export function BudgetsPage() {
   }
 
   async function handleDelete(budget: Budget) {
-    const label = budget.kind === 'income_target' ? 'income budget' : budget.title || 'spending budget'
+    const label = budget.title || (budget.kind === 'income_target' ? 'income budget' : 'spending budget')
     if (!window.confirm(`Delete “${label}”? This removes the recurring budget for every month.`)) return
     setActionError(null)
     try {
@@ -147,7 +147,7 @@ function BudgetCard({ budget, actual, wallets, walletsLoading, walletError, onEd
 }) {
   const isIncome = budget.kind === 'income_target'
   const amount = Number(budget.amount)
-  const title = isIncome ? 'Income goal' : budget.title || 'Spending budget'
+  const title = budget.title || (isIncome ? 'Income goal' : 'Spending budget')
   const accountNames = [
     ...(budget.include_personal ? ['Personal'] : []),
     ...budget.wallet_ids.map((id) => wallets.find((wallet) => wallet.id === id)?.name ?? (walletsLoading ? 'Loading wallet…' : walletError ? 'Wallet unavailable to display' : 'Unavailable wallet')),

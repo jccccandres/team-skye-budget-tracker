@@ -38,8 +38,8 @@ export function BudgetForm({ initial, wallets, walletsLoading, walletError, onSu
     const parsedAmount = Number(amount)
     const personalSelected = kind === 'spending_limit' ? includePersonal : incomeAccount === PERSONAL_ACCOUNT
     const selectedWallets = kind === 'spending_limit' ? walletIds : incomeAccount && !personalSelected ? [incomeAccount] : []
-    if (kind === 'spending_limit' && !title.trim()) {
-      setError('Enter a title for this spending budget.')
+    if (!title.trim()) {
+      setError(`Enter a title for this ${kind === 'spending_limit' ? 'spending budget' : 'income goal'}.`)
       return
     }
     if (selectedWallets.length > 0 && (walletsLoading || walletError)) {
@@ -59,7 +59,7 @@ export function BudgetForm({ initial, wallets, walletsLoading, walletError, onSu
     try {
       const result = await onSubmit({
         kind,
-        title: kind === 'spending_limit' ? title.trim() : null,
+        title: title.trim(),
         wallet_ids: selectedWallets,
         include_personal: personalSelected,
         categories: kind === 'spending_limit' ? categories : [],
@@ -83,11 +83,9 @@ export function BudgetForm({ initial, wallets, walletsLoading, walletError, onSu
           <option value="income_target">Income budget</option>
         </SelectInput>
       </FormField>
-      {kind === 'spending_limit' && (
-        <FormField label="Title" htmlFor="budget-title">
-          <TextInput id="budget-title" required value={title} onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Household essentials" />
-        </FormField>
-      )}
+      <FormField label="Title" htmlFor="budget-title">
+        <TextInput id="budget-title" required value={title} onChange={(event) => setTitle(event.target.value)} placeholder={kind === 'spending_limit' ? 'e.g. Household essentials' : 'e.g. Monthly salary'} />
+      </FormField>
       <p className="text-sm text-slate-500 dark:text-slate-400">Personal includes transactions not assigned to a wallet.</p>
       {walletsLoading && <p className="text-sm text-slate-500 dark:text-slate-400">Loading wallets…</p>}
       {walletError && <ErrorAlert message={`Could not load wallets: ${walletError}`} />}

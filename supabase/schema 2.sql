@@ -1180,11 +1180,11 @@ BEGIN
     RAISE EXCEPTION 'Spending budgets require a title and at least one account' USING ERRCODE = '23514';
   END IF;
   IF NEW.kind = 'income_target' AND (
-    NEW.title IS NOT NULL OR cardinality(NEW.categories) <> 0
+    cardinality(NEW.categories) <> 0
     OR (NEW.include_personal AND cardinality(NEW.wallet_ids) <> 0)
     OR (NOT NEW.include_personal AND cardinality(NEW.wallet_ids) <> 1)
   ) THEN
-    RAISE EXCEPTION 'Income budgets require exactly one account and no title or categories' USING ERRCODE = '23514';
+    RAISE EXCEPTION 'Income budgets require exactly one account and no categories' USING ERRCODE = '23514';
   END IF;
   IF TG_OP = 'UPDATE' THEN
     NEW.updated_at := now();
