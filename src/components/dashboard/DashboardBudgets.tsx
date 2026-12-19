@@ -44,7 +44,7 @@ export function DashboardBudgets({ wallets, walletsLoading, walletError }: Dashb
         </div>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((budget) => {
+          {[...items].sort((a, b) => Number(b.kind === 'income_target') - Number(a.kind === 'income_target')).map((budget) => {
             const isIncome = budget.kind === 'income_target'
             const title = budget.title || (isIncome ? 'Income goal' : 'Spending budget')
             const accountNames = [
