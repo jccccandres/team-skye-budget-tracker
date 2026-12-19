@@ -24,7 +24,10 @@ export function BudgetProgress({ actual, target, kind, title, compact = false }:
   const ratio = target > 0 ? actual / target : 0
   const percent = Math.min(100, Math.max(0, ratio * 100))
   const remaining = target - actual
-  const color = isIncome ? 'bg-emerald-500' : ratio > 1 ? 'bg-red-500' : ratio >= 0.8 ? 'bg-amber-500' : 'bg-sky-500'
+  // Expenses get worse as usage rises; income gets better as the goal nears.
+  const color = isIncome
+    ? ratio >= 1 ? 'bg-emerald-500' : ratio >= 0.8 ? 'bg-lime-500' : ratio >= 0.5 ? 'bg-amber-500' : 'bg-red-500'
+    : ratio > 1 ? 'bg-red-500' : ratio >= 0.8 ? 'bg-amber-500' : ratio >= 0.5 ? 'bg-lime-500' : 'bg-emerald-500'
 
   return (
     <div className={compact ? 'mt-2' : 'mt-4'}>
