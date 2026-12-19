@@ -1,10 +1,15 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { IncomeForm } from '../components/income/IncomeForm'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorAlert } from '../components/ui/ErrorAlert'
 import { Modal } from '../components/ui/Modal'
 import { PageHeader, SecondaryButton } from '../components/ui/PageHeader'
 import { RecordCard, RecordCardList } from '../components/ui/RecordCard'
+import {
+  RecordFilters,
+  emptyRecordFilters,
+  hasActiveFilters,
+} from '../components/ui/RecordFilters'
 import { WalletSwitcher } from '../components/wallets/WalletSwitcher'
 import { useIncome } from '../hooks/useIncome'
 import { useWallets } from '../hooks/useWallets'
@@ -23,10 +28,31 @@ import type { Income } from '../types/database'
 export function IncomePage() {
   const { wallets } = useWallets()
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null)
-  const { items, loading, error, create, update, remove } = useIncome(activeWalletId)
+  const { items: allItems, loading, error, create, update, remove } = useIncome(activeWalletId)
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Income | null>(null)
   const { showToast } = useToast()
+  const [filters, setFilters] = useState(emptyRecordFilters)
+
+  const frequencies = useMemo(
+    () => [...new Set(allItems.map((i) => i.frequency))].sort((a, b) => a.localeCompare(b)),
+    [allItems],
+  )
+
+  const items = useMemo(() => {
+    const q = filters.search.trim().toLowerCase()
+    return allItems.filter((i) => {
+      if (filters.group && i.frequency !== filters.group) return false
+      if (filters.start && i.date < filters.start) return false
+      if (filters.end && i.date > filters.end) return false
+      if (q) {
+        const haystack =
+          `${i.source} ${i.frequency} ${i.amount} ${i.savings_migration_note ?? ''}`.toLowerCase()
+        if (!haystack.includes(q)) return false
+      }
+      return true
+    })
+  }, [allItems, filters])
 
   function closeForm() {
     setShowForm(false)
@@ -56,13 +82,25 @@ export function IncomePage() {
     <div>
       <PageHeader
         title="Income"
-        description={`${items.length} entries · ${formatCurrency(total)} total`}
+        description={`${items.length}${hasActiveFilters(filters) ? ` of ${allItems.length}` : ''} entries · ${formatCurrency(total)} total`}
       />
 
       <WalletSwitcher
         wallets={wallets}
         activeWalletId={activeWalletId}
         onChange={setActiveWalletId}
+      />
+
+      <RecordFilters
+        idPrefix="income"
+        value={filters}
+        onChange={setFilters}
+        searchPlaceholder="Source, amount or note"
+        group={{
+          label: 'Frequency',
+          allLabel: 'All frequencies',
+          options: frequencies.map((f) => ({ value: f, label: f })),
+        }}
       />
 
       {error && (
@@ -73,8 +111,10 @@ export function IncomePage() {
 
       {loading ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">Loading income…</p>
-      ) : items.length === 0 ? (
+      ) : allItems.length === 0 ? (
         <EmptyState message="No income recorded yet. Add your first income entry." />
+      ) : items.length === 0 ? (
+        <EmptyState message="No income matches your filters." />
       ) : (
         <>
           <RecordCardList>

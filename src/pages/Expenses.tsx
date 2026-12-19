@@ -1,10 +1,15 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ExpenseForm } from '../components/expenses/ExpenseForm'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorAlert } from '../components/ui/ErrorAlert'
 import { Modal } from '../components/ui/Modal'
 import { PageHeader, SecondaryButton } from '../components/ui/PageHeader'
 import { RecordCard, RecordCardList } from '../components/ui/RecordCard'
+import {
+  RecordFilters,
+  emptyRecordFilters,
+  hasActiveFilters,
+} from '../components/ui/RecordFilters'
 import { WalletSwitcher } from '../components/wallets/WalletSwitcher'
 import { useCreditCards } from '../hooks/useCreditCards'
 import { useExpenses } from '../hooks/useExpenses'
@@ -24,18 +29,39 @@ import type { Expense } from '../types/database'
 export function ExpensesPage() {
   const { wallets } = useWallets()
   const [activeWalletId, setActiveWalletId] = useState<string | null>(null)
-  const { items, loading, error, online, pendingIds, create, update, remove } =
+  const { items: allItems, loading, error, online, pendingIds, create, update, remove } =
     useExpenses(activeWalletId)
   const { items: creditCards } = useCreditCards()
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Expense | null>(null)
   const { showToast } = useToast()
+  const [filters, setFilters] = useState(emptyRecordFilters)
 
   function paymentSourceLabel(expense: Expense): string {
     if (expense.payment_source !== 'credit_card') return 'Wallet'
     const card = creditCards.find((c) => c.id === expense.credit_card_id)
     return card ? `Credit card · ${card.name}` : 'Credit card'
   }
+
+  const categories = useMemo(
+    () => [...new Set(allItems.map((i) => i.category))].sort((a, b) => a.localeCompare(b)),
+    [allItems],
+  )
+
+  const items = useMemo(() => {
+    const q = filters.search.trim().toLowerCase()
+    return allItems.filter((e) => {
+      if (filters.group && e.category !== filters.group) return false
+      if (filters.extra && e.payment_source !== filters.extra) return false
+      if (filters.start && e.date < filters.start) return false
+      if (filters.end && e.date > filters.end) return false
+      if (q) {
+        const haystack = `${e.category} ${e.description ?? ''} ${e.amount}`.toLowerCase()
+        if (!haystack.includes(q)) return false
+      }
+      return true
+    })
+  }, [allItems, filters])
 
   function closeForm() {
     setShowForm(false)
@@ -67,8 +93,8 @@ export function ExpensesPage() {
         title="Expenses"
         description={
           online
-            ? `${items.length} entries · ${formatCurrency(total)} total`
-            : `${items.length} entries · ${formatCurrency(total)} total · Offline — changes will sync when you're back online`
+            ? `${items.length}${hasActiveFilters(filters) ? ` of ${allItems.length}` : ''} entries · ${formatCurrency(total)} total`
+            : `${items.length}${hasActiveFilters(filters) ? ` of ${allItems.length}` : ''} entries · ${formatCurrency(total)} total · Offline — changes will sync when you're back online`
         }
       />
 
@@ -76,6 +102,26 @@ export function ExpensesPage() {
         wallets={wallets}
         activeWalletId={activeWalletId}
         onChange={setActiveWalletId}
+      />
+
+      <RecordFilters
+        idPrefix="expense"
+        value={filters}
+        onChange={setFilters}
+        searchPlaceholder="Category, description or amount"
+        group={{
+          label: 'Category',
+          allLabel: 'All categories',
+          options: categories.map((c) => ({ value: c, label: c })),
+        }}
+        extra={{
+          label: 'Payment source',
+          allLabel: 'All sources',
+          options: [
+            { value: 'wallet', label: 'Wallet' },
+            { value: 'credit_card', label: 'Credit card' },
+          ],
+        }}
       />
 
       {error && (
@@ -86,8 +132,10 @@ export function ExpensesPage() {
 
       {loading ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">Loading expenses…</p>
-      ) : items.length === 0 ? (
+      ) : allItems.length === 0 ? (
         <EmptyState message="No expenses yet. Add your first expense to start tracking." />
+      ) : items.length === 0 ? (
+        <EmptyState message="No expenses match your filters." />
       ) : (
         <>
           <RecordCardList>
