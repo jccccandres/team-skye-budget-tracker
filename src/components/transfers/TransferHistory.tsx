@@ -12,8 +12,9 @@ import {
   transferDestinationLabel,
   transferSourceLabel,
 } from '../../lib/transfers'
-import { transferCategoryLabel } from '../../types/database'
+import { TRANSFER_CATEGORIES, transferCategoryLabel } from '../../types/database'
 import { EmptyState } from '../ui/EmptyState'
+import { RecordFilters, emptyRecordFilters, hasActiveFilters } from '../ui/RecordFilters'
 import { Modal } from '../ui/Modal'
 import { SecondaryButton } from '../ui/PageHeader'
 import { TransferForm } from './TransferForm'
@@ -38,7 +39,49 @@ export function TransferHistory({
 
   const filteredItems =
     start && end ? allItems.filter((t) => t.date >= start && t.date <= end) : allItems
-  const items = limit ? filteredItems.slice(0, limit) : filteredItems
+  const [filters, setFilters] = useState(emptyRecordFilters)
+  const showFilters = !start && !end && !limit
+  const query = filters.search.trim().toLowerCase()
+  const searchedItems = !showFilters
+    ? filteredItems
+    : filteredItems.filter((t) => {
+        if (filters.group && t.category !== filters.group) return false
+        if (
+          filters.extra &&
+          t.source_wallet_id !== filters.extra &&
+          t.destination_wallet_id !== filters.extra
+        )
+          return false
+        if (filters.start && t.date < filters.start) return false
+        if (filters.end && t.date > filters.end) return false
+        if (!query) return true
+        const haystack = [
+          transferSourceLabel(t, wallets),
+          transferDestinationLabel(t, wallets, debts, creditCards),
+          t.note ?? '',
+          t.category ? transferCategoryLabel(t.category) : '',
+          String(t.amount),
+        ]
+          .join(' ')
+          .toLowerCase()
+        return haystack.includes(query)
+      })
+  const items = limit ? searchedItems.slice(0, limit) : searchedItems
+
+  const filterBar = showFilters ? (
+    <RecordFilters
+      idPrefix="transfers"
+      value={filters}
+      onChange={setFilters}
+      searchPlaceholder="Search note, wallet, amount…"
+      group={{ label: 'Category', allLabel: 'All categories', options: TRANSFER_CATEGORIES }}
+      extra={{
+        label: 'Wallet',
+        allLabel: 'All wallets',
+        options: wallets.map((w) => ({ value: w.id, label: w.name })),
+      }}
+    />
+  ) : null
 
   const [editingTransfer, setEditingTransfer] = useState<(typeof allItems)[number] | null>(null)
 
@@ -53,14 +96,24 @@ export function TransferHistory({
 
   if (items.length === 0) {
     return (
-      <EmptyState
-        message={start && end ? 'No transfers in this month.' : 'No transfers yet.'}
-      />
+      <>
+        {filterBar}
+        <EmptyState
+          message={
+            start && end
+              ? 'No transfers in this month.'
+              : hasActiveFilters(filters)
+                ? 'No transfers match your filters.'
+                : 'No transfers yet.'
+          }
+        />
+      </>
     )
   }
 
   return (
     <>
+      {filterBar}
       <ul className={listPanel}>
         {items.map((transfer) => (
           <li key={transfer.id} className="flex items-center justify-between gap-3 px-4 py-3">
