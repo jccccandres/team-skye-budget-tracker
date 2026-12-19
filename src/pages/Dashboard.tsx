@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownRight, ArrowUpRight, ChevronDown, CreditCard as CreditCardIcon, Landmark, Plus, UserRound, Users, Wallet as WalletIcon } from 'lucide-react'
+import { DashboardBudgets } from '../components/dashboard/DashboardBudgets'
 import { DashboardActionMenu } from '../components/quick-add/DashboardActionMenu'
 import { QuickAddModals } from '../components/quick-add/QuickAddModals'
 import type { QuickAddAction, QuickAddScope } from '../components/quick-add/types'
@@ -208,7 +209,7 @@ export function DashboardPage() {
   const { showFab } = usePreferences()
   const actionsEnabled = !showFab
   const { data, loading, error } = useDashboard(undefined)
-  const { wallets } = useWallets()
+  const { wallets, loading: walletsLoading, error: walletsError } = useWallets()
   const { latestForScope } = useBalanceVerifications()
 
   const personalLatest = latestForScope({
@@ -293,6 +294,8 @@ export function DashboardPage() {
         title="Dashboard"
         description="All-time overview"
       />
+
+      <DashboardBudgets wallets={wallets} walletsLoading={walletsLoading} walletError={walletsError} />
 
       {unverifiedSummaryText && (
         <div className="mb-4">

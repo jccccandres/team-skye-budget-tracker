@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { AlertTriangle, ChevronLeft, ChevronRight, Pencil, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2, TrendingDown, TrendingUp } from 'lucide-react'
 import { BudgetForm } from '../components/budgets/BudgetForm'
+import { BudgetProgress } from '../components/budgets/BudgetProgress'
 import { ErrorAlert } from '../components/ui/ErrorAlert'
 import { Modal } from '../components/ui/Modal'
 import { PageHeader, PrimaryButton } from '../components/ui/PageHeader'
 import { useBudgets } from '../hooks/useBudgets'
 import { useWallets } from '../hooks/useWallets'
-import { formatCurrency, todayISO } from '../lib/format'
-import type { Budget, BudgetKind, Wallet } from '../types/database'
+import { todayISO } from '../lib/format'
+import type { Budget, Wallet } from '../types/database'
 
 function isValidMonth(value: string) {
   return /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value.slice(0, 4) !== '0000' && value <= '9999-11'
@@ -151,7 +152,6 @@ function BudgetCard({ budget, actual, wallets, walletsLoading, walletError, onEd
     ...(budget.include_personal ? ['Personal'] : []),
     ...budget.wallet_ids.map((id) => wallets.find((wallet) => wallet.id === id)?.name ?? (walletsLoading ? 'Loading wallet…' : walletError ? 'Wallet unavailable to display' : 'Unavailable wallet')),
   ].join(', ')
-  const remaining = actual === null ? null : amount - actual
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-start justify-between gap-3">
@@ -170,31 +170,7 @@ function BudgetCard({ budget, actual, wallets, walletsLoading, walletError, onEd
           <button type="button" onClick={() => onDelete(budget)} className="rounded-md p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950" aria-label={`Delete ${title}`}><Trash2 className="h-4 w-4" /></button>
         </div>
       </div>
-      {actual === null ? (
-        <p className="mt-4 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Progress unavailable. A selected wallet may no longer be accessible.</p>
-      ) : (
-        <div className="mt-4">
-          <div className="mb-2 flex flex-wrap justify-between gap-1 text-sm"><span className="font-medium text-slate-900 dark:text-slate-100">{formatCurrency(actual)} {isIncome ? 'received' : 'spent'}</span><span className="text-slate-500 dark:text-slate-400">{formatCurrency(amount)} {isIncome ? 'goal' : 'limit'}</span></div>
-          <ProgressBar actual={actual} target={amount} kind={budget.kind} title={title} />
-          <p className="mt-2 text-right text-xs font-medium text-slate-500 dark:text-slate-400">{Math.round((actual / amount) * 100)}%</p>
-          <p className={`mt-2 text-xs ${!isIncome && remaining !== null && remaining < 0 ? 'font-medium text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}`}>
-            {remaining !== null && (isIncome
-              ? remaining > 0 ? `${formatCurrency(remaining)} more to reach goal` : remaining === 0 ? 'Goal reached' : `Goal reached · ${formatCurrency(-remaining)} above target`
-              : remaining >= 0 ? `${formatCurrency(remaining)} remaining` : `${formatCurrency(-remaining)} over limit`)}
-          </p>
-        </div>
-      )}
+      <BudgetProgress actual={actual} target={amount} kind={budget.kind} title={title} />
     </article>
-  )
-}
-
-function ProgressBar({ actual, target, kind, title }: { actual: number; target: number; kind: BudgetKind; title: string }) {
-  const ratio = target > 0 ? actual / target : 0
-  const percent = Math.min(100, Math.max(0, ratio * 100))
-  const color = kind === 'income_target' ? 'bg-emerald-500' : ratio > 1 ? 'bg-red-500' : ratio >= 0.8 ? 'bg-amber-500' : 'bg-sky-500'
-  return (
-    <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" role="progressbar" aria-label={`${title} progress`} aria-valuenow={Math.round(percent)} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${formatCurrency(actual)} of ${formatCurrency(target)}, ${Math.round(ratio * 100)}%`}>
-      <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${percent}%` }} />
-    </div>
   )
 }
